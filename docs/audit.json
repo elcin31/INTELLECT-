@@ -1,0 +1,19 @@
+{
+  "metrics": {
+    "LCP": 2088,
+    "CLS": 0.0015179006317515432,
+    "INP": 248
+  },
+  "axe": {
+    "home": [],
+    "library": [],
+    "academy": [],
+    "profile": [],
+    "analytics": [],
+    "notes": [],
+    "reader": [],
+    "graph": []
+  },
+  "overflow": [],
+  "errors": []
+}

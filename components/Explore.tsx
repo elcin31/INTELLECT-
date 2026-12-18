@@ -64,6 +64,37 @@ const labels: Record<string, string> = {
   ru: "Русский",
 };
 type Result = ReturnType<typeof merge>[number];
+class SourceError extends Error {}
+function failureMessage(status: number) {
+  switch (status) {
+    case 408:
+    case 504:
+      return t(
+        "Источник не успел ответить. Попробуйте ещё раз.",
+        "The source timed out. Try again.",
+      );
+    case 424:
+      return t(
+        "Источник не настроен на сервере.",
+        "This source is not configured.",
+      );
+    case 429:
+      return t(
+        "Слишком много запросов. Повторите позже.",
+        "Too many requests. Try again later.",
+      );
+    case 400:
+      return t(
+        "Проверьте запрос и параметры поиска.",
+        "Check the query and search options.",
+      );
+    default:
+      return t(
+        "Источник временно недоступен. Попробуйте позже.",
+        "The source is unavailable. Try again later.",
+      );
+  }
+}
 async function request(
   provider: Provider,
   q: string,
@@ -77,17 +108,15 @@ async function request(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ provider, q, mode, page, lang }),
     signal,
-  });
-  if (!response.ok)
-    throw Error(
-      response.status === 424
-        ? t("Требуется ключ сервера", "Server key required")
-        : response.status === 429
-          ? t("Лимит запросов. Повторите позже", "Rate limited. Try later")
-          : response.status === 404
-            ? t("Нет совпадений", "No matches")
-            : "HTTP " + response.status,
+  }).catch(() => {
+    throw new SourceError(
+      t(
+        "Не удалось подключиться. Проверьте соединение и повторите поиск.",
+        "Could not connect. Check your connection and try again.",
+      ),
     );
+  });
+  if (!response.ok) throw new SourceError(failureMessage(response.status));
   return response.json();
 }
 export default function Explore() {
@@ -136,7 +165,9 @@ export default function Explore() {
       : [];
   const [batches, B] = useState<Batch[]>([]),
     [busy, W] = useState(false),
-    [error, E] = useState(""),
+    [failures, setFailures] = useState<
+      { provider: Provider; message: string }[]
+    >([]),
     [page, N] = useState(0),
     [filter, F] = useState(""),
     [oa, O] = useState(false),
@@ -172,22 +203,23 @@ export default function Explore() {
     B([]);
     N(0);
     W(false);
-    E("");
+    setFailures([]);
     F("");
     O(false);
     D(false);
     A(false);
   }
-  async function run(n: number) {
+  async function run(n: number, retry = false) {
     if (!q.trim()) return;
     abort.current?.abort();
     const ctrl = new AbortController();
     abort.current = ctrl;
     W(true);
-    E("");
-    B([]);
-    const jobs =
-      combined && group === "science"
+    setFailures([]);
+    if (!retry) B([]);
+    const jobs = retry
+      ? failures.map((f) => f.provider)
+      : combined && group === "science"
         ? (["cross", "pmc", "arxiv"] as Provider[])
         : [p];
     await Promise.all(
@@ -199,7 +231,19 @@ export default function Explore() {
           if (!ctrl.signal.aborted) B((a) => [...a, b]);
         } catch (e) {
           if (!ctrl.signal.aborted)
-            E((a) => a + " " + sources[k].name + " · " + (e as Error).message);
+            setFailures((prev) => [
+              ...prev,
+              {
+                provider: k,
+                message:
+                  e instanceof SourceError
+                    ? e.message
+                    : t(
+                        "Источник вернул некорректный ответ.",
+                        "Invalid response from the source.",
+                      ),
+              },
+            ]);
         }
       }),
     );
@@ -383,8 +427,17 @@ export default function Explore() {
       </form>
       <div role="status">
         {busy && t("Идёт поиск…", "Searching…")}
-        {error}
+        {failures.map(({ provider, message }) => (
+          <p key={provider}>
+            <strong>{sources[provider].name}</strong> · {message}
+          </p>
+        ))}
       </div>
+      {!busy && failures.length > 0 && (
+        <button className="secondary" onClick={() => run(page, true)}>
+          {t("Повторить", "Retry")}
+        </button>
+      )}
       {readable.length > 0 && (
         <section>
           <h2>{t("Можно читать сейчас", "Ready to read")}</h2>
@@ -402,7 +455,7 @@ export default function Explore() {
           ))}
         </section>
       )}
-      {!page && !busy && !error && p !== "bank" && (
+      {!page && !busy && !failures.length && p !== "bank" && (
         <section>
           <h2>{t("Примеры запросов", "Try a search")}</h2>
           <div className="row wrap">
@@ -482,7 +535,7 @@ export default function Explore() {
           )}
         </div>
       )}
-      {!busy && !error && !!batches.length && !results.length && (
+      {!busy && !failures.length && !!batches.length && !results.length && (
         <p>{t("Нет совпадений", "No matches")}</p>
       )}
       {results.map((x) => (

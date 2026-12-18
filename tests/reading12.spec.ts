@@ -84,7 +84,8 @@ test("Find a classic, annotate a passage, make a card, resume and restore in a f
     .toBeGreaterThan(1200);
   await b.close();
 });
-test("URL drives source, filters and outgoing DOI and NASA requests", async ({
+const it = test.extend({ serviceWorkers: "block" as const });
+it("URL drives source, filters and outgoing DOI and NASA requests", async ({
   page: p,
 }) => {
   const requests: { provider: string; q: string; mode: string }[] = [];
@@ -135,7 +136,11 @@ test("URL drives source, filters and outgoing DOI and NASA requests", async ({
   await button(p, "Mars").click();
   await button(p, "Найти").click();
   await expect(p.locator(".finding")).toContainText("Mars");
-  expect(requests[1]).toMatchObject({ provider: "nasa", q: "Mars", mode: "" });
+  expect(requests[1]).toMatchObject({
+    provider: "nasa",
+    q: "Mars",
+    mode: "",
+  });
   await p.goBack();
   await expect(source).toHaveValue("cross");
   await expect(p.locator(".finding")).toHaveCount(0);
@@ -144,7 +149,7 @@ test("URL drives source, filters and outgoing DOI and NASA requests", async ({
   await route(p, "explore/history");
   await expect(source).toHaveValue("wiki");
 });
-test("Country comparison uses one axis, unrounded CSV and gaps", async ({
+it("Country comparison uses one axis, unrounded CSV and gaps", async ({
   page: p,
 }) => {
   await p.setViewportSize({ width: 320, height: 780 });

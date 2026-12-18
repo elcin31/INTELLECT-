@@ -37,38 +37,34 @@ async function request(
   const u = new URL("https://" + path);
   if (!hosts.has(u.host) || u.username || u.password) throw new Failure(400);
   const gap = u.hostname === "export.arxiv.org" ? 3100 : 1100;
-  for (let i = 0; i < 3; i++) {
-    if (Date.now() < (next.get(u.host) || 0)) throw new Failure(429);
-    next.set(u.host, Date.now() + gap);
-    const r = await fetch(u, {
-      signal,
-      headers: {
-        "User-Agent": "INTELLECT/1.1 (https://github.com/elcin31/INTELLECT-)",
-        ...headers,
-      },
-      redirect: "error",
-      cache: "no-store",
-    });
-    if (r.ok) {
-      const s = await bounded(r, 3000000);
-      return u.hostname === "export.arxiv.org" ? s : (JSON.parse(s) as unknown);
-    }
-    await r.body?.cancel();
-    if (r.status === 429)
-      next.set(
-        u.host,
-        Date.now() +
-          Math.min(
-            3600,
-            Math.max(60, Number(r.headers.get("retry-after")) || 60),
-          ) *
-            1000,
-      );
-    if (r.status < 500 || i === 2 || r.headers.has("retry-after"))
-      throw new Failure(r.status);
-    await new Promise((resolve) => setTimeout(resolve, gap * 2 ** i));
+  // A retry requires an explicit user action, even for an upstream 5xx.
+  if (Date.now() < (next.get(u.host) || 0)) throw new Failure(429);
+  next.set(u.host, Date.now() + gap);
+  const r = await fetch(u, {
+    signal,
+    headers: {
+      "User-Agent": "INTELLECT/1.1 (https://github.com/elcin31/INTELLECT-)",
+      ...headers,
+    },
+    redirect: "error",
+    cache: "no-store",
+  });
+  if (r.ok) {
+    const s = await bounded(r, 3000000);
+    return u.hostname === "export.arxiv.org" ? s : (JSON.parse(s) as unknown);
   }
-  throw new Failure(502);
+  await r.body?.cancel();
+  if (r.status === 429)
+    next.set(
+      u.host,
+      Date.now() +
+        Math.min(
+          3600,
+          Math.max(60, Number(r.headers.get("retry-after")) || 60),
+        ) *
+          1000,
+    );
+  throw new Failure(r.status);
 }
 export type Load = (
   path: string,

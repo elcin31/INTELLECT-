@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+test.use({ serviceWorkers: "block" });
 test("Only explicit submission sends a query; saving a catalog reference does not create a file", async ({
   page,
 }) => {

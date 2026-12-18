@@ -77,3 +77,21 @@ test("invalid sources never reach fetch; identical requests coalesce", async () 
     vi.unstubAllGlobals();
   }
 });
+
+test("a single search never retries an upstream timeout automatically", async () => {
+  const fetchOnce = vi.fn(async () => new Response(null, { status: 504 }));
+  vi.stubGlobal("fetch", fetchOnce);
+  try {
+    const response = await POST(
+      new Request("https://example.org/api/knowledge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...q, provider: "ol", q: "Пушкин" }),
+      }),
+    );
+    expect(response.status).toBe(504);
+    expect(fetchOnce).toHaveBeenCalledTimes(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

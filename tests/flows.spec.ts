@@ -169,7 +169,8 @@ test("Копия с файлом и восстановление", async ({ page
   await expect(b.locator("article")).toContainText("чудная ночь");
   await b.close();
 });
-test("Open Library metadata confirmation with a local HTTP fixture", async ({
+const it = test.extend({ serviceWorkers: "block" as const });
+it("Open Library metadata confirmation with a local HTTP fixture", async ({
   page: p,
 }) => {
   await p.route("https://openlibrary.org/search.json**", (route) =>

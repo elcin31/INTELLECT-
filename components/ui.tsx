@@ -83,7 +83,20 @@ export function Dialog({
   useEffect(() => {
     const d = ref.current!;
     d.showModal();
-    return () => d.close();
+    const viewport = window.visualViewport;
+    function fitDialog() {
+      if (!viewport) return;
+      d.style.setProperty("--visible-height", viewport.height + "px");
+      d.style.setProperty("--visible-top", viewport.offsetTop + "px");
+    }
+    fitDialog();
+    viewport?.addEventListener("resize", fitDialog);
+    viewport?.addEventListener("scroll", fitDialog);
+    return () => {
+      viewport?.removeEventListener("resize", fitDialog);
+      viewport?.removeEventListener("scroll", fitDialog);
+      d.close();
+    };
   }, []);
   return (
     <dialog

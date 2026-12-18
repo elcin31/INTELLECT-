@@ -62,17 +62,13 @@ export function Tile({
     </div>
   );
 }
-export function Shelf({ books }: { books: Entry[] }) {
+export function Shelf() {
   const [start, set] = useState(0),
-    count = books.length || classics.length;
+    count = classics.length;
   return (
     <section className="shelf">
       <div className="between">
-        <h2>
-          {books.length
-            ? t("Продолжить чтение", "Continue reading")
-            : t("Классика для чтения", "Explore the classics")}
-        </h2>
+        <h2>{t("Классика для чтения", "Explore the classics")}</h2>
         <div className="row arrows">
           {count > 1 && (
             <>
@@ -95,13 +91,7 @@ export function Shelf({ books }: { books: Entry[] }) {
       <div className="shelfgrid">
         {Array.from({ length: Math.min(count, 5) }, (_, i) => {
           const j = (start + i) % count;
-          return (
-            <Tile
-              key={j}
-              index={books.length ? undefined : j}
-              book={books[j] || classics[j]}
-            />
-          );
+          return <Tile key={j} index={j} book={classics[j]} />;
         })}
       </div>
     </section>

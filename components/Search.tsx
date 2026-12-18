@@ -4,7 +4,7 @@ import { ui, t, go, openItem, modal, norm, searchable } from "@/lib/db";
 import { names, visible } from "@/lib/knowledge";
 export default function Search() {
   return (
-    <Dialog title={t("Поиск и команды", "Search and commands")}>
+    <Dialog title={t("Поиск по моим материалам", "Search my materials")}>
       <Personal />
     </Dialog>
   );

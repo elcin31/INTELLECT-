@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffectEvent, useEffect, useRef, useState } from "react";
 import { Personal } from "./Search";
 import { Cover } from "./Shelf";
 import { classics, readClassic } from "@/lib/books";
@@ -143,9 +143,29 @@ export default function Explore() {
     [doi, D] = useState(false),
     [pdf, A] = useState(false);
   const abort = useRef<AbortController | null>(null);
+  // Ctrl+K can send a query while the target route is already mounted.
+  const receive = useEffectEvent((query: string) => {
+    clear();
+    M("");
+    Q(query);
+  });
   useEffect(() => {
     if (ui.getState().seed.sub === "external") ui.setState({ seed: {} });
-    return () => abort.current?.abort();
+    const route = ui.getState().route;
+    const unsubscribe = ui.subscribe(({ seed, route: next }) => {
+      if (
+        route === "explore/books" &&
+        next === route &&
+        seed.sub === "external"
+      ) {
+        receive(seed.question || "");
+        ui.setState({ seed: {} });
+      }
+    });
+    return () => {
+      unsubscribe();
+      abort.current?.abort();
+    };
   }, []);
   function clear() {
     abort.current?.abort();

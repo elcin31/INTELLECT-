@@ -64,7 +64,7 @@ test("Время чтения и занятий сохраняется по ме
   await visibility(false);
   await page.clock.setFixedTime(start + 50000);
   await page.goto("/#home");
-  await expect(page.locator(".hero")).toBeVisible();
+  await expect(page.locator(".resume")).toBeVisible();
   await expect
     .poll(() => sessions(page))
     .toEqual([

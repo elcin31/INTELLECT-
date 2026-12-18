@@ -1788,3 +1788,91 @@ progress::-webkit-progress-value {
     font-size: 13px;
   }
 }
+
+.resume {
+  display: grid;
+  grid-template-columns: clamp(84px, 7vw, 114px) minmax(0, 1fr) auto;
+  gap: clamp(20px, 2.4vw, 36px);
+  align-items: center;
+  padding: clamp(20px, 2.2vw, 34px);
+  background: var(--side);
+  border-radius: var(--radius);
+}
+.resume-info {
+  max-width: 33rem;
+  overflow-wrap: anywhere;
+}
+.resume h1 {
+  font: 600 clamp(23px, 2.1vw, 34px)/1.24 var(--serif);
+  margin: 0;
+}
+.resume p {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+.resume .between {
+  margin-top: 20px;
+  font-size: 14px;
+  color: var(--accent);
+}
+.resume .cloth {
+  font-size: 12px;
+}
+.resume .cloth small {
+  display: none;
+}
+.resume + .dash .dashsection:first-child {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.other-books {
+  order: -2;
+}
+.selection {
+  max-height: calc(100dvh - 144px);
+  overflow-y: auto;
+}
+dialog[open] {
+  position: fixed;
+  top: var(--visible-top, 0px);
+  bottom: calc(100% - var(--visible-top, 0px) - var(--visible-height, 100dvh));
+  max-height: min(88dvh, calc(var(--visible-height, 100dvh) - 16px));
+  scroll-padding-bottom: 74px;
+}
+@media (max-width: 760px) {
+  .resume {
+    grid-template-columns: clamp(72px, 21vw, 98px) minmax(0, 1fr);
+    gap: 18px 16px;
+    padding: 18px;
+  }
+  .resume .primary {
+    grid-column: 1/-1;
+  }
+  .resume h1 {
+    font-size: clamp(20px, 5.6vw, 25px);
+  }
+  .resume p {
+    font-size: 14px;
+  }
+  .resume .between {
+    margin-top: 14px;
+    font-size: 13px;
+  }
+  .readerbar .grow {
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .readerbar .grow .truncate {
+    min-width: 0;
+  }
+  dialog .sticky {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  dialog input,
+  dialog textarea,
+  dialog select {
+    font-size: 16px;
+  }
+}

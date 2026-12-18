@@ -20,7 +20,7 @@ import {
   openItem,
   percent,
 } from "@/lib/db";
-import { Shelf } from "./Shelf";
+import { Cover, Shelf } from "./Shelf";
 export default function Home() {
   const { all, settings: s } = useSpace();
   const [now, setNow] = useState(() => new Date());
@@ -60,36 +60,74 @@ export default function Home() {
     planned = books.filter((b) => b.status === "0");
   return (
     <div className="home">
-      <div className="hero">
-        <div className="dateline">
-          <CalendarDays />
-          {dateText(now, { weekday: "long", day: "numeric", month: "long" })}
+      {current ? (
+        <section className="resume" aria-labelledby="current-title">
+          <div aria-hidden="true">
+            <Cover book={current} />
+          </div>
+          <div className="resume-info">
+            <h1 id="current-title">{current.title}</h1>
+            {current.author && <p>{current.author}</p>}
+            <div className="between">
+              <span>
+                {current.format === "PDF"
+                  ? t("Страница", "Page")
+                  : t("Глава", "Chapter")}{" "}
+                {(current.chapter ?? 0) + 1}
+              </span>
+              <span>{current.progress ?? 0}%</span>
+            </div>
+            <progress
+              aria-label={t("Прогресс чтения", "Reading progress")}
+              value={current.progress ?? 0}
+              max={100}
+            />
+          </div>
+          <button className="primary" onClick={() => openItem(current)}>
+            <BookOpen />
+            {t("Продолжить чтение", "Continue reading")}
+          </button>
+        </section>
+      ) : (
+        <div className="hero">
+          <div className="dateline">
+            <CalendarDays />
+            {dateText(now, { weekday: "long", day: "numeric", month: "long" })}
+          </div>
+          <h1>
+            {greeting}
+            {s.title ? ", " + s.title : ""}!
+          </h1>
+          <p>
+            {t(
+              "Добавьте свою первую книгу или выберите произведение из подборки.",
+              "Add your first book or pick one from the collection.",
+            )}
+          </p>
+          <button className="primary" onClick={() => go("explore/books")}>
+            <Plus />
+            {t("Выбрать книгу", "Choose a book")}
+          </button>
         </div>
-        <h1>
-          {greeting}
-          {s.title ? ", " + s.title : ""}!
-        </h1>
-        <p>
-          {current
-            ? current.title + " · " + current.progress + "%"
-            : t(
-                "Добавьте свою первую книгу или выберите произведение из подборки.",
-                "Add your first book or pick one from the collection.",
-              )}
-        </p>
-        <button
-          className="primary"
-          onClick={() => (current ? openItem(current) : go("explore/books"))}
-        >
-          {current ? <BookOpen /> : <Plus />}
-          {current
-            ? t("Продолжить чтение", "Continue reading")
-            : t("Выбрать книгу", "Choose a book")}
-        </button>
-      </div>
+      )}
       <div className="dash">
         <div className="maincol">
-          <Shelf books={active.length ? active : planned} />
+          {!current && <Shelf />}
+          {active.length > 1 && (
+            <section className="other-books">
+              <h2>{t("Также читаю", "Also reading")}</h2>
+              {active.slice(1).map((book) => (
+                <Row
+                  key={book.id}
+                  x={book}
+                  onClick={() => openItem(book)}
+                  sub={[book.author, (book.progress ?? 0) + "%"]
+                    .filter(Boolean)
+                    .join(" · ")}
+                />
+              ))}
+            </section>
+          )}
           <section className="dashsection">
             <div className="between">
               <h2>{t("Последние заметки", "Recent notes")}</h2>
@@ -113,7 +151,7 @@ export default function Home() {
               </button>
             )}
           </section>
-          {planned.length > 0 && current && (
+          {planned.length > 0 && (
             <section className="dashsection">
               <h2>{t("В планах", "Up next")}</h2>
               {planned.slice(0, 4).map((n) => (

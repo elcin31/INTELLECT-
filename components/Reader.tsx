@@ -212,7 +212,14 @@ export default function Reader() {
         if (!dead) E((e as Error).message);
       }
     })();
-    const resize = () => V(window.innerWidth);
+    // A soft keyboard changes height without reflowing lines. Re-rendering
+    // the chapter against that temporary viewport shifts the saved passage.
+    let width = window.innerWidth;
+    const resize = () => {
+      if (width === window.innerWidth) return;
+      width = window.innerWidth;
+      V(width);
+    };
     window.addEventListener("resize", resize);
     return () => {
       dead = true;
@@ -329,7 +336,8 @@ export default function Reader() {
     };
     const persist = () => {
       if (!ready || owner !== db || finished.current) return;
-      track();
+      // Save the offset measured at scroll time, even if a dialog resized
+      // the visible viewport during the debounce interval.
       patch(id, {
         chapter: loc.chapter,
         offset: pos.current,
@@ -362,6 +370,7 @@ export default function Reader() {
           el.scrollTop = initial * (el.scrollHeight - el.clientHeight);
           ready = true;
           el.dataset.ready = "true";
+          track();
           persist();
         });
     });

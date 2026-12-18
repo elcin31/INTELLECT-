@@ -305,14 +305,15 @@ export default function App() {
                   <span className="narrow">{logo}</span>
                   <button
                     className="search"
-                    title={t("Поиск по пространству", "Search workspace")}
+                    aria-label={t(
+                      "Поиск по моим материалам",
+                      "Search my materials",
+                    )}
                     aria-keyshortcuts="Control+k Meta+k"
                     onClick={() => modal("search")}
                   >
                     <Search />
-                    <span>
-                      {t("Поиск по пространству", "Search workspace")}
-                    </span>
+                    <span>{t("Мои материалы", "My materials")}</span>
                     <kbd>Ctrl K</kbd>
                   </button>
                 </div>

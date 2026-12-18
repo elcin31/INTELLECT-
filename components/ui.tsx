@@ -72,9 +72,11 @@ export function Panel({
 export function Dialog({
   title,
   children,
+  onDismiss = () => modal(),
 }: {
   title: string;
   children: ReactNode;
+  onDismiss?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null),
     message = ui((s) => s.message);
@@ -87,15 +89,15 @@ export function Dialog({
     <dialog
       ref={ref}
       aria-label={title}
-      onCancel={() => modal()}
+      onCancel={onDismiss}
       onClick={(e) => {
-        if (e.target === ref.current) modal();
+        if (e.target === ref.current) onDismiss();
       }}
     >
       <div className="stack">
         <div className="between">
           <h2>{title}</h2>
-          <Icon title={t("Закрыть", "Close")} onClick={() => modal()}>
+          <Icon title={t("Закрыть", "Close")} onClick={onDismiss}>
             <X />
           </Icon>
         </div>

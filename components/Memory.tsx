@@ -90,6 +90,11 @@ export default function Memory() {
           )
         }
       />
+      {language && (
+        <a className="textlink" href="#explore/language">
+          {t("Словарные источники", "Dictionary sources")} →
+        </a>
+      )}{" "}
       <div className="row filters wrap">
         <input
           type="search"

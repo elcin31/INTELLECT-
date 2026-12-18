@@ -5,6 +5,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import {
+  Compass,
   House,
   LibraryBig,
   NotebookPen,
@@ -50,6 +51,7 @@ const pages: Record<string, ComponentType> = {
   research: dynamic(() => import("@/components/Research")),
   language: dynamic(() => import("@/components/Memory")),
   memory: dynamic(() => import("@/components/Memory")),
+  explore: dynamic(() => import("@/components/Explore")),
   academy: dynamic(() => import("@/components/Academy")),
   atlas: dynamic(() => import("@/components/Atlas")),
   encyclopedia: dynamic(() => import("@/components/Encyclopedia")),
@@ -72,6 +74,9 @@ const dialogs: Record<string, ComponentType> = {
   event: dynamic(() => import("@/components/Editor")),
   character: dynamic(() => import("@/components/Editor")),
   catalog: dynamic(() => import("@/components/Catalog")),
+  definition: dynamic(() =>
+    import("@/components/Explore").then((m) => m.Definition),
+  ),
   search: SearchDialog,
   edge: dynamic(() => import("@/components/Editor")),
   concept: dynamic(() => import("@/components/Editor")),
@@ -93,6 +98,7 @@ function links() {
     ["atlas", t("Персонажи", "Characters"), UsersRound],
     ["journal", t("Дневник", "Journal"), BookOpenText],
     ["analytics", t("Аналитика", "Analytics"), ChartNoAxesColumn],
+    ["explore", t("Открытия", "Explore"), Compass],
     ["profile", t("Профиль", "Profile"), UserRound],
   ] as const;
 }
@@ -269,10 +275,10 @@ export default function App() {
                 <hr />
                 {nav.slice(4, 8).map(link)}
                 <hr />
-                {nav.slice(8, 12).map(link)}
+                {nav.slice(8, 13).map(link)}
               </nav>
               <div className="foot">
-                {link(nav[12])}
+                {link(nav[13])}
                 <button
                   className="navitem"
                   onClick={() => modal("settings")}
@@ -377,7 +383,7 @@ export default function App() {
                 {t("Знания", "Knowledge")}
               </button>
               {link(nav[5])}
-              {link(nav[12])}
+              {link(nav[13])}
             </nav>
           </div>
         )}
@@ -389,7 +395,7 @@ export default function App() {
           <Dialog title={t("Знания", "Knowledge")}>
             <nav className="menulist">
               {nav
-                .slice(2, 12)
+                .slice(2, 13)
                 .filter((n) => n[0] !== "academy")
                 .map(link)}
             </nav>

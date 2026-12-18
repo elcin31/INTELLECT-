@@ -314,6 +314,27 @@ export default function Library() {
           {t("Добавить книгу", "Add book")}
         </button>
       </Header>
+      <a className="textlink" href="#explore/books">
+        {t("Обзор литературы", "Explore literature")} →
+      </a>
+      {all.some(
+        (a) => a.collection === "catalog" && a.target?.startsWith("ext:"),
+      ) && (
+        <details>
+          <summary>
+            {t("Каталожные записи без файла", "Catalog entries without files")}
+          </summary>
+          {all
+            .filter(
+              (a) => a.collection === "catalog" && a.target?.startsWith("ext:"),
+            )
+            .map((a) => (
+              <a key={a.id} href={"#notes/" + a.id} className="line">
+                {a.title}
+              </a>
+            ))}
+        </details>
+      )}
       <div className="row wrap filters">
         <input
           type="search"

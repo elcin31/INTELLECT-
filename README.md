@@ -1,6 +1,6 @@
 # INTELLECT
 
-**Read. Think. Connect. Grow.** Русскоязычная PWA для чтения и самостоятельного обучения с английской локализацией. Ветка разработки 0.1.0 перед выпуском 1.0. [Статус и ограничения](DEVELOPMENT_STATUS.md) · [Руководство](USER_GUIDE.md) · [Проверки](TESTING.md)
+**Read. Think. Connect. Grow.** Русскоязычная PWA для чтения и самостоятельного обучения с английской локализацией. [Открыть приложение](https://intellect-dusky.vercel.app) · [Открытия](https://intellect-dusky.vercel.app/#explore/books). Функции 1.1 доступны частично, базовый номер пакета 0.1.0 сохранён. [Статус и ограничения](DEVELOPMENT_STATUS.md) · [Руководство](USER_GUIDE.md) · [Проверки](TESTING.md)
 
 ![Главная](docs/screenshots/home-1440.png)
 

@@ -1580,3 +1580,91 @@ progress::-webkit-progress-value {
     min-height: 44px;
   }
 }
+
+.explore {
+  max-width: 980px;
+  overflow-wrap: anywhere;
+}
+.topics {
+  display: flex;
+  gap: 6px 22px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 26px;
+}
+.topics a {
+  padding: 10px 0;
+  color: var(--muted);
+}
+.topics a[aria-current] {
+  color: var(--accent);
+  box-shadow: inset 0 -2px;
+  font-weight: 600;
+}
+.explore form {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 26px;
+}
+.explore select,
+.explore input {
+  max-width: 100%;
+  min-width: 0;
+}
+.explore select {
+  width: auto;
+}
+.lookup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+.explore h2 {
+  margin: 24px 0 14px;
+}
+.finding {
+  border-top: 1px solid var(--line);
+  padding: 24px 0;
+  display: flow-root;
+}
+.finding h2 {
+  margin: 8px 0;
+  font-size: clamp(20px, 2vw, 26px);
+}
+.finding .row,
+.finding details {
+  margin-top: 14px;
+}
+.finding summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.finding .excerpt {
+  font: 17px/1.65 var(--serif);
+  margin: 14px 0;
+  white-space: pre-line;
+}
+.artwork {
+  float: right;
+  width: 30%;
+  margin: 0 0 18px 22px;
+}
+.artwork img {
+  width: 100%;
+  height: auto;
+  max-height: 400px;
+  object-fit: contain;
+}
+@media (max-width: 600px) {
+  .artwork {
+    float: none;
+    width: 100%;
+    margin: 0 0 16px;
+  }
+  .topics {
+    gap: 0 15px;
+  }
+  .explore select {
+    width: 100%;
+  }
+}

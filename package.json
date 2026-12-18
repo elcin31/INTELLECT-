@@ -19,6 +19,7 @@
     "@fontsource-variable/literata": "5.3.1",
     "@supabase/supabase-js": "2.120.1",
     "@tanstack/react-query": "5.108.8",
+    "@xmldom/xmldom": "0.9.12",
     "cytoscape": "3.35.1",
     "dexie": "4.4.7",
     "dexie-react-hooks": "4.4.0",

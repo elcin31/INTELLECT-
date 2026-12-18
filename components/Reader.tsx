@@ -803,6 +803,23 @@ export default function Reader() {
               }}
             />
           ))}
+          {/^[a-zA-Z'-]{1,60}$/.test(sel.body.trim()) && (
+            <button
+              onClick={() => {
+                modal("definition", {
+                  title: sel.body.trim(),
+                  ...anchor(),
+                  context: text.slice(
+                    Math.max(0, sel.at - 55),
+                    sel.at + sel.body.length + 55,
+                  ),
+                });
+                S(undefined);
+              }}
+            >
+              {t("Определение", "Define")}
+            </button>
+          )}
           {[
             ["note", t("Цитата", "Quote")],
             ["note", t("Заметка", "Note")],

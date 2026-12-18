@@ -84,6 +84,15 @@ export default function Search() {
           </option>
         ))}
       </select>
+      <button
+        className="textlink"
+        onClick={() => {
+          go("explore/books");
+          ui.setState({ seed: { question: q } });
+        }}
+      >
+        {t("Искать во внешних источниках", "Search external sources")} →
+      </button>
       {!q && (
         <>
           <div className="row wrap">

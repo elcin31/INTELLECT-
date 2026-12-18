@@ -15,6 +15,9 @@ export default function Research() {
           title={t("Исследования", "Research")}
           add={() => modal("research", { date: "" })}
         />
+        <a className="textlink" href="#explore/science">
+          {t("Поиск публикаций", "Research Explorer")} →
+        </a>
         {rows.length ? (
           rows.map((n) => (
             <Row

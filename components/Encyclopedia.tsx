@@ -32,6 +32,9 @@ export default function Encyclopedia() {
           {names().concept}
         </button>
       </Header>
+      <a className="textlink" href="#explore/wiki">
+        {t("Поиск статей и иллюстраций", "Articles and images")} →
+      </a>
       <div className="row wrap filters">
         <input
           type="search"

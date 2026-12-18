@@ -223,6 +223,9 @@ export default function Academy() {
         title={t("Академия", "Academy")}
         add={() => modal("program", { date: "" })}
       />
+      <a className="textlink" href="#explore/economy">
+        {t("Экономические показатели", "Economic indicators")} →
+      </a>
       {my.length > 0 && (
         <section>
           <h2>{t("Мои программы", "My programs")}</h2>

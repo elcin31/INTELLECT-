@@ -3,6 +3,13 @@ import { Dialog, useSpace } from "./ui";
 import { ui, t, go, openItem, modal, norm, searchable } from "@/lib/db";
 import { names, visible } from "@/lib/knowledge";
 export default function Search() {
+  return (
+    <Dialog title={t("Поиск и команды", "Search and commands")}>
+      <Personal />
+    </Dialog>
+  );
+}
+export function Personal() {
   const { all } = useSpace(),
     user = ui((s) => s.user);
   const [q, Q] = useState(""),
@@ -37,7 +44,7 @@ export default function Search() {
     openItem(results[i].x);
   }
   return (
-    <Dialog title={t("Поиск и команды", "Search and commands")}>
+    <div className="stack">
       <input
         type="search"
         aria-label={t("Поиск", "Search")}
@@ -88,7 +95,7 @@ export default function Search() {
         className="textlink"
         onClick={() => {
           go("explore/books");
-          ui.setState({ seed: { question: q } });
+          ui.setState({ seed: { question: q, sub: "external" } });
         }}
       >
         {t("Искать во внешних источниках", "Search external sources")} →
@@ -131,6 +138,6 @@ export default function Search() {
         ))}
         {q && !results.length && <p>{t("Ничего не найдено", "No results")}</p>}
       </div>
-    </Dialog>
+    </div>
   );
 }

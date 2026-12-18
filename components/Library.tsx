@@ -15,6 +15,7 @@ import {
   go,
   modal,
   ui,
+  toast,
   patch,
   day,
   norm,
@@ -131,6 +132,17 @@ export function BookInfo() {
   };
   return (
     <Dialog title={t("О книге", "Book details")}>
+      <div className="row wrap">
+        <button className="textlink" onClick={() => go("atlas/" + book.id)}>
+          {t("Персонажи", "Characters")}
+        </button>
+        <button className="textlink" onClick={() => go("graph/" + book.id)}>
+          {t("Карта знаний", "Knowledge map")}
+        </button>
+        <button className="textlink" onClick={() => go("language")}>
+          {t("Словарь", "Vocabulary")}
+        </button>
+      </div>
       <form
         className="stack"
         onSubmit={async (e) => {
@@ -305,18 +317,37 @@ export default function Library() {
   return (
     <>
       <Header title={t("Библиотека", "Library")}>
-        <button className="secondary" onClick={() => modal("catalog")}>
+        <button className="secondary" onClick={() => go("explore/books")}>
           <Search />
-          {t("Каталоги", "Catalogs")}
+          {t("Найти книгу", "Find a book")}
         </button>
         <button className="primary" onClick={() => modal("import")}>
           <Plus />
           {t("Добавить книгу", "Add book")}
         </button>
       </Header>
-      <a className="textlink" href="#explore/books">
-        {t("Обзор литературы", "Explore literature")} →
-      </a>
+      <div className="localnotice">
+        {t(
+          "Файлы книг остаются в этом браузере. Перед очисткой данных сохраните копию.",
+          "Book files stay in this browser. Back up before clearing data.",
+        )}{" "}
+        <button
+          className="textlink"
+          onClick={() =>
+            import("@/lib/portability")
+              .then((m) => m.backup())
+              .catch(() =>
+                toast(t("Не удалось создать копию", "Backup failed")),
+              )
+          }
+        >
+          {t("Скачать резервную копию", "Download backup")}
+        </button>{" "}
+        ·{" "}
+        <a className="textlink" href="#profile">
+          {t("Восстановить", "Restore")}
+        </a>
+      </div>
       {all.some(
         (a) => a.collection === "catalog" && a.target?.startsWith("ext:"),
       ) && (

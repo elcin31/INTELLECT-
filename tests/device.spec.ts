@@ -17,17 +17,15 @@ test("Mobile library import and persistence", async ({ page: p }) => {
     .locator("dialog input[type=file]")
     .setInputFiles(["tests/fixtures/text3.epub", "tests/fixtures/sample3.pdf"]);
   await expect(p.locator("dialog")).toContainText("✓ PDF sample 3");
-  await p
-    .locator("dialog input[type=file]")
-    .setInputFiles([
-      file,
-      file,
-      {
-        name: "Bad.epub",
-        mimeType: "application/epub+zip",
-        buffer: Buffer.from("bad"),
-      },
-    ]);
+  await p.locator("dialog input[type=file]").setInputFiles([
+    file,
+    file,
+    {
+      name: "Bad.epub",
+      mimeType: "application/epub+zip",
+      buffer: Buffer.from("bad"),
+    },
+  ]);
   await expect(p.locator("dialog")).toContainText("Bad.epub");
   await expect(p.locator("dialog")).toContainText("Уже есть");
   await p.getByText("Открыть библиотеку").click();
@@ -59,8 +57,7 @@ test("Mobile library import and persistence", async ({ page: p }) => {
     await expect(p.locator("h1")).toHaveText("Библиотека");
   }
   expect(requests).toEqual([]);
-  await p.locator(".bottom").getByText("Знания").click();
-  await p.locator("dialog").getByText("Заметки").click();
+  await p.locator(".bottom").getByText("Заметки").click();
   await expect(p.locator("h1")).toHaveText("Заметки");
 });
 test("PWA cold offline navigation with book and reconnection", async ({

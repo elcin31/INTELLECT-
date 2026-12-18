@@ -124,10 +124,16 @@ test("Исследование, библиография и личный дне�
   expect((await download).suggestedFilename()).toBe("sources.bib");
   await p.screenshot({ path: "test-results/research.png" });
   await route(p, "journal");
+  await p.getByLabel("Календарь").fill("2022-01-02");
   await btn(p, "Создать").click();
   await p.getByLabel("Текст", { exact: true }).fill("Личное размышление");
   await btn(p, "Сохранить").click();
   await expect(p.locator(".prose")).toContainText("Личное");
+  await p.reload();
+  await route(p, "notes");
+  await p.locator('main a[href="#journal"]').press("Enter");
+  await p.getByLabel("Календарь").fill("2022-01-02");
+  await expect(p.locator(".prose")).toContainText("Личное размышление");
 });
 test("Профиль, аналитика и локализация", async ({ page: p }) => {
   await route(p, "profile");
@@ -139,7 +145,8 @@ test("Профиль, аналитика и локализация", async ({ pa
   await route(p, "analytics");
   await expect(p.locator("h1")).toHaveText("Analytics");
   await expect(p.locator("html")).toHaveAttribute("data-theme", "dark");
-  await btn(p, "Monthly").click();
+  await expect(p.getByText(/Read a book, study/)).toBeVisible();
+  await expect(p.locator(".recharts-wrapper")).toHaveCount(0);
   await expect(p.locator("main")).not.toContainText(/NaN|Infinity/);
 });
 test("Копия с файлом и восстановление", async ({ page: p, browser }) => {

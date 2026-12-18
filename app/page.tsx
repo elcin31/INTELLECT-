@@ -5,20 +5,11 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import {
-  Compass,
   House,
   LibraryBig,
   NotebookPen,
-  Network,
-  Landmark,
   GraduationCap,
-  Microscope,
-  Layers,
-  ChartNoAxesColumn,
   UserRound,
-  BookOpenText,
-  Languages,
-  UsersRound,
   Search,
   SquarePen,
   Sun,
@@ -89,16 +80,8 @@ function links() {
     ["home", t("Главная", "Home"), House],
     ["library", t("Библиотека", "Library"), LibraryBig],
     ["notes", t("Заметки", "Notes"), NotebookPen],
-    ["graph", t("Карта знаний", "Knowledge map"), Network],
-    ["encyclopedia", t("Энциклопедия", "Encyclopedia"), Landmark],
-    ["academy", t("Академия", "Academy"), GraduationCap],
-    ["research", t("Исследования", "Research"), Microscope],
-    ["memory", t("Повторение", "Review"), Layers],
-    ["language", t("Словарь", "Vocabulary"), Languages],
-    ["atlas", t("Персонажи", "Characters"), UsersRound],
-    ["journal", t("Дневник", "Journal"), BookOpenText],
-    ["analytics", t("Аналитика", "Analytics"), ChartNoAxesColumn],
-    ["explore", t("Открытия", "Explore"), Compass],
+    ["explore", t("Поиск", "Search"), Search],
+    ["academy", t("Учёба", "Study"), GraduationCap],
     ["profile", t("Профиль", "Profile"), UserRound],
   ] as const;
 }
@@ -235,13 +218,38 @@ export default function App() {
   const Page = Object.hasOwn(pages, section) ? pages[section] : pages.home,
     Modal = Object.hasOwn(dialogs, mode) ? dialogs[mode] : null;
   const nav = links();
+  const notes = [
+    ["notes", t("Записи", "Notes")],
+    ["journal", t("Дневник", "Journal")],
+    ["encyclopedia", t("Материалы", "Materials")],
+    ["graph", t("Карта знаний", "Knowledge map")],
+    ["language", t("Словарь", "Vocabulary")],
+  ];
+  const study = [
+    ["academy", t("Программы", "Programs")],
+    ["memory", t("Повторение", "Review")],
+    ["research", t("Исследования", "Research")],
+  ];
+  const tabs = notes.some(([k]) => k === section)
+    ? notes
+    : study.some(([k]) => k === section)
+      ? study
+      : null;
+  const active =
+    tabs?.[0][0] ??
+    (section === "atlas"
+      ? "library"
+      : section === "analytics"
+        ? "profile"
+        : section);
+
   const link = ([key, name, I]: ReturnType<typeof links>[number]) => (
     <a
       key={key}
       href={"#" + key}
       title={name}
-      className={"navitem " + (key === section ? "active" : "")}
-      aria-current={key === section ? "page" : undefined}
+      className={"navitem " + (key === active ? "active" : "")}
+      aria-current={key === active ? "page" : undefined}
       onClick={() => modal()}
     >
       <I />
@@ -270,15 +278,9 @@ export default function App() {
           <div className={"shell " + (collapsed ? "compact" : "")}>
             <aside>
               {logo}
-              <nav>
-                {nav.slice(0, 4).map(link)}
-                <hr />
-                {nav.slice(4, 8).map(link)}
-                <hr />
-                {nav.slice(8, 13).map(link)}
-              </nav>
+              <nav>{nav.slice(0, 5).map(link)}</nav>
               <div className="foot">
-                {link(nav[13])}
+                {link(nav[5])}
                 <button
                   className="navitem"
                   onClick={() => modal("settings")}
@@ -364,41 +366,36 @@ export default function App() {
                   {t("Новая версия · обновить", "Update available · reload")}
                 </button>
               )}
-              <main key={user + section}>
+              <main key={user + (section === "explore" ? route : section)}>
+                {tabs && (
+                  <nav
+                    className="topics"
+                    aria-label={
+                      tabs === notes
+                        ? t("Заметки", "Notes")
+                        : t("Учёба", "Study")
+                    }
+                  >
+                    {tabs.map(([k, label]) => (
+                      <a
+                        key={k}
+                        href={"#" + k}
+                        aria-current={section === k ? "page" : undefined}
+                      >
+                        {label}
+                      </a>
+                    ))}
+                  </nav>
+                )}
                 <Page />
               </main>
             </div>
-            <nav className="bottom">
-              {nav.slice(0, 2).map(link)}
-              <button
-                className={
-                  "navitem " +
-                  (!["home", "library", "academy", "profile"].includes(section)
-                    ? "active"
-                    : "")
-                }
-                onClick={() => modal("menu")}
-              >
-                <Network />
-                {t("Знания", "Knowledge")}
-              </button>
-              {link(nav[5])}
-              {link(nav[13])}
-            </nav>
+            <nav className="bottom">{nav.slice(0, 5).map(link)}</nav>
           </div>
         )}
         {mode === "settings" ? (
           <Dialog title={t("Настройки", "Settings")}>
             <Settings />
-          </Dialog>
-        ) : mode === "menu" ? (
-          <Dialog title={t("Знания", "Knowledge")}>
-            <nav className="menulist">
-              {nav
-                .slice(2, 13)
-                .filter((n) => n[0] !== "academy")
-                .map(link)}
-            </nav>
           </Dialog>
         ) : Modal ? (
           <Modal key={mode} />

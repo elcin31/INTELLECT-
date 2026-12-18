@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Search, Plus } from "lucide-react";
-import { t, modal, openItem, norm, searchable } from "@/lib/db";
+import { Plus } from "lucide-react";
+import { t, go, modal, openItem, norm, searchable } from "@/lib/db";
 import { disciplines, names } from "@/lib/knowledge";
 import { useSpace, Header, Row, MoreList, Empty } from "./ui";
 import { Actions, Body } from "./Notes";
@@ -11,18 +11,15 @@ export default function Encyclopedia() {
     [q, Q] = useState("");
   const rows = all.filter(
       (x) =>
-        ["concept", "author"].includes(x.kind) &&
+        (["concept", "author"].includes(x.kind) ||
+          (x.kind === "note" && x.target?.startsWith("ext:"))) &&
         (!subject || x.genre === subject) &&
         searchable(x).includes(norm(q)),
     ),
     x = rows.find((v) => v.id === id) || rows[0];
   return (
     <>
-      <Header title={t("Энциклопедия", "Encyclopedia")}>
-        <button className="secondary" onClick={() => modal("catalog")}>
-          <Search />
-          {t("Источники", "Sources")}
-        </button>
+      <Header title={t("Материалы", "Materials")}>
         <button className="secondary" onClick={() => modal("author")}>
           <Plus />
           {names().author}
@@ -103,7 +100,7 @@ export default function Encyclopedia() {
       ) : (
         <Empty
           action={
-            <button className="secondary" onClick={() => modal("catalog")}>
+            <button className="secondary" onClick={() => go("explore/wiki")}>
               {t("Найти статью", "Find an article")}
             </button>
           }

@@ -25,7 +25,7 @@ test("Only explicit submission sends a query; saving a catalog reference does no
   await page.getByLabel("Запрос", { exact: true }).fill("light");
   expect(requests).toEqual([]);
   await page.getByRole("button", { name: "Найти", exact: true }).click();
-  await page.getByText("Сохранить", { exact: true }).click();
+  await page.getByText("Сохранить ссылку", { exact: true }).click();
   await expect(page.getByText("Открыть запись")).toBeVisible();
   await page.goto("/#library");
   await page.getByText("Каталожные записи без файла").click();

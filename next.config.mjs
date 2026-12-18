@@ -3,6 +3,21 @@ const endpoint = supabase ? new URL(supabase).origin : "";
 if (endpoint && !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(endpoint))
   throw new Error("Use an HTTPS Supabase project URL");
 export default {
+  env: {
+    KNOWLEDGE_ENABLED: ["google", "fred", "semantic"]
+      .filter((_, i) =>
+        Boolean(
+          process.env[
+            [
+              "GOOGLE_BOOKS_API_KEY",
+              "FRED_API_KEY",
+              "SEMANTIC_SCHOLAR_API_KEY",
+            ][i]
+          ]?.trim(),
+        ),
+      )
+      .join(","),
+  },
   devIndicators: false,
   poweredByHeader: false,
   experimental: { cpus: 2 },

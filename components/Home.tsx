@@ -10,7 +10,16 @@ import {
   Layers,
 } from "lucide-react";
 import { useSpace, Icon, Row } from "./ui";
-import { t, day, minutes, dateText, modal, openItem, percent } from "@/lib/db";
+import {
+  go,
+  t,
+  day,
+  minutes,
+  dateText,
+  modal,
+  openItem,
+  percent,
+} from "@/lib/db";
 import { Shelf } from "./Shelf";
 export default function Home() {
   const { all, settings: s } = useSpace();
@@ -70,12 +79,12 @@ export default function Home() {
         </p>
         <button
           className="primary"
-          onClick={() => (current ? openItem(current) : modal("import"))}
+          onClick={() => (current ? openItem(current) : go("explore/books"))}
         >
           {current ? <BookOpen /> : <Plus />}
           {current
             ? t("Продолжить чтение", "Continue reading")
-            : t("Добавить книгу", "Add book")}
+            : t("Выбрать книгу", "Choose a book")}
         </button>
       </div>
       <div className="dash">

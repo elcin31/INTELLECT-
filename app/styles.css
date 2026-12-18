@@ -1668,3 +1668,123 @@ progress::-webkit-progress-value {
     width: 100%;
   }
 }
+.localnotice {
+  max-width: 70ch;
+  margin: 12px 0 24px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.75;
+}
+.readybook {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) auto;
+  gap: 14px;
+  align-items: center;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.readybook small {
+  display: block;
+  margin-top: 5px;
+}
+.readybook strong {
+  font: 600 17px/1.35 var(--serif);
+}
+.topics details summary,
+.finding summary,
+.comparison summary {
+  cursor: pointer;
+  padding: 10px 0;
+}
+.topics details a {
+  display: inline-block;
+  margin-right: 18px;
+}
+.countries {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  min-width: 0;
+}
+.countries label {
+  flex: 1;
+  min-width: min(165px, 100%);
+  max-width: 100%;
+}
+.explore .countries select {
+  width: 100%;
+}
+.comparison .row {
+  margin: 16px 0;
+  align-items: end;
+}
+.comparison table {
+  table-layout: fixed;
+  width: 100%;
+  font-size: 13px;
+}
+.comparison td,
+.comparison th {
+  padding: 8px 3px;
+  text-align: right;
+  border-bottom: 1px solid var(--line);
+}
+.comparison th:first-child {
+  width: 48px;
+}
+.explore svg:not(.lucide) {
+  max-width: 100%;
+}
+.explore form > div > select,
+.explore details select {
+  min-width: 0;
+  max-width: 100%;
+}
+@media (max-width: 700px) {
+  .bar .avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .bar .search {
+    display: none;
+  }
+  .bottom .navitem {
+    font-size: clamp(10px, 2.85vw, 12px);
+    flex: 1 1 auto;
+  }
+  .bottom .navitem span {
+    display: inline;
+  }
+  .lookup:has(.countries) {
+    grid-template-columns: 1fr;
+  }
+  .readybook {
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    gap: 9px;
+  }
+  .readybook strong {
+    font-size: 15px;
+  }
+  .readybook .primary {
+    padding: 0 12px;
+  }
+}
+@media (max-width: 365px) {
+  .bar .logo span {
+    font-size: 12px;
+  }
+  .bar .logo img {
+    width: 23px;
+  }
+  .bar .tools {
+    gap: 0;
+  }
+  .bar .quick,
+  .bar .icon {
+    width: 38px;
+  }
+  .localnotice {
+    font-size: 13px;
+  }
+}

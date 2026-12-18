@@ -150,6 +150,11 @@ export default function Academy() {
   return p ? (
     <>
       <Header title={p.title} back="academy">
+        {/финанс|эконом|financ|econom/i.test(p.genre || "") && (
+          <a href="#explore/economy" className="textlink">
+            {t("Экономические показатели", "Economic indicators")}
+          </a>
+        )}
         <Icon
           title={t("Изменить план", "Edit plan")}
           onClick={() => modal("program", p)}
@@ -220,12 +225,10 @@ export default function Academy() {
   ) : (
     <>
       <Header
-        title={t("Академия", "Academy")}
+        title={t("Учёба", "Study")}
         add={() => modal("program", { date: "" })}
       />
-      <a className="textlink" href="#explore/economy">
-        {t("Экономические показатели", "Economic indicators")} →
-      </a>
+
       {my.length > 0 && (
         <section>
           <h2>{t("Мои программы", "My programs")}</h2>

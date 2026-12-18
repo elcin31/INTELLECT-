@@ -155,6 +155,28 @@ export default function Notes() {
                   value={date}
                   onChange={(e) => D(e.target.value)}
                 />
+                <div className="row wrap">
+                  {[
+                    ...new Set(
+                      all
+                        .filter((v) => v.kind === "journal" && v.date)
+                        .map((v) => v.date!),
+                    ),
+                  ]
+                    .sort()
+                    .reverse()
+                    .slice(0, 10)
+                    .map((d) => (
+                      <button
+                        key={d}
+                        className="chip"
+                        aria-pressed={date === d}
+                        onClick={() => D(d === date ? "" : d)}
+                      >
+                        {d}
+                      </button>
+                    ))}
+                </div>
                 <small>
                   {t(
                     "Личные записи на этом устройстве",
@@ -224,6 +246,8 @@ export default function Notes() {
                     : openItem(source)
                 }
               >
+                {source.kind === "book" &&
+                  t("К месту в книге · ", "Back to passage · ")}
                 {source.title} · {source.author} {x.context}
               </button>
             )}

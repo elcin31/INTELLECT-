@@ -38,6 +38,25 @@ export default function Analytics() {
     books = by("book"),
     lessons = by("lesson"),
     reviews = by("review");
+  if (
+    !sessions.length &&
+    !reviews.length &&
+    !books.length &&
+    !lessons.length &&
+    !by("note").length &&
+    !by("concept").length
+  )
+    return (
+      <>
+        <Header back="profile" title={t("Аналитика", "Analytics")} />
+        <p>
+          {t(
+            "Откройте книгу, пройдите урок или повторите карточку. Здесь появится история занятий.",
+            "Read a book, study a lesson or review a card to start tracking activity.",
+          )}
+        </p>
+      </>
+    );
   const seconds = (list: Entry[]) =>
       list.reduce((v, n) => v + (n.seconds || 0), 0),
     min = t(" мин", " min"),

@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { Personal } from "./Search";
+import { Cover } from "./Shelf";
+import { classics, readClassic } from "@/lib/books";
+import { norm, go } from "@/lib/db";
+import { Comparison, Countries } from "./Comparison";
 import Image from "next/image";
 import { Search, ArrowUpRight } from "lucide-react";
 import { Header, useSpace, Dialog } from "./ui";
@@ -10,7 +15,6 @@ import {
   openItem,
   fresh,
   download,
-  csv,
   en,
   ui,
   type Draft,
@@ -27,13 +31,12 @@ import {
 
 const sections = [
   ["books", "Литература", "Literature", "Jane Austen"],
-  ["wiki", "Энциклопедия", "Encyclopedia", "Философия"],
+  ["wiki", "Справка", "Reference", "Философия"],
   ["science", "Наука", "Research", "Climate change"],
-  ["history", "История", "History", "Рим"],
+
   ["language", "Языки", "Language", "knowledge"],
   ["economy", "Экономика", "Economics", "USA;DEU"],
   ["art", "Искусство", "Art", "Monet"],
-  ["space", "Космос", "Cosmos", "Apollo 11"],
 ];
 const modes: Partial<Record<Provider, string[]>> = {
   ol: ["author", "title", "isbn", "authors"],
@@ -88,14 +91,49 @@ async function request(
   return response.json();
 }
 export default function Explore() {
-  const { id, all } = useSpace();
-  const section = sections.find((x) => x[0] === id) || sections[0];
-  const group = section[0] === "history" ? "wiki" : section[0];
-  const options = ids.filter((k) => sources[k].group === group);
-  const [p, P] = useState<Provider>(options[0]),
-    [q, Q] = useState(() => ui.getState().seed.question || ""),
-    [mode, M] = useState(group === "economy" ? Object.keys(indicators)[0] : ""),
+  const { id } = useSpace();
+  const topic = id === "space" ? "science" : id === "history" ? "wiki" : id;
+  const section = sections.find((v) => v[0] === topic) || sections[0];
+  const group = section[0];
+  const available = (process.env.KNOWLEDGE_ENABLED || "").split(",");
+  const options = ids.filter(
+    (k) =>
+      k !== "pg" &&
+      (!["google", "fred", "semantic"].includes(k) || available.includes(k)) &&
+      (sources[k].group === group || (group === "science" && k === "nasa")),
+  );
+  const base = group === "science" ? "cross" : options[0];
+  const selected = id === "space" ? "nasa" : ui.getState().route.split("/")[2];
+  const [q, Q] = useState(() =>
+    group === "economy" && selected !== "fred"
+      ? "USA;DEU"
+      : group === "books" && ui.getState().seed.sub === "external"
+        ? ui.getState().seed.question || ""
+        : "",
+  );
+  const exact =
+    group === "science"
+      ? q
+          .trim()
+          .match(
+            /^(?:(?:https?:\/\/(?:dx\.)?doi\.org\/)|doi:\s*)?(10\.\d{4,9}\/\S+)$/i,
+          )?.[1]
+      : undefined;
+  const combined = !exact && group === "science" && selected === "all";
+  const p: Provider = exact
+    ? "cross"
+    : options.find((k) => k === selected) || base;
+  const [field, M] = useState(p === "bank" ? Object.keys(indicators)[0] : ""),
     [lang, L] = useState(t("ru", "en"));
+  const mode = exact ? "" : field;
+  const readable =
+    group === "books" && p === "ol" && mode !== "isbn" && mode !== "authors"
+      ? classics
+          .map((book, index) => ({ book, index }))
+          .filter(({ book }) =>
+            norm(book.title + " " + book.author).includes(norm(q.trim())),
+          )
+      : [];
   const [batches, B] = useState<Batch[]>([]),
     [busy, W] = useState(false),
     [error, E] = useState(""),
@@ -103,10 +141,12 @@ export default function Explore() {
     [filter, F] = useState(""),
     [oa, O] = useState(false),
     [doi, D] = useState(false),
-    [pdf, A] = useState(false),
-    [combined, C] = useState(false);
+    [pdf, A] = useState(false);
   const abort = useRef<AbortController | null>(null);
-  useEffect(() => () => abort.current?.abort(), []);
+  useEffect(() => {
+    if (ui.getState().seed.sub === "external") ui.setState({ seed: {} });
+    return () => abort.current?.abort();
+  }, []);
   function clear() {
     abort.current?.abort();
     B([]);
@@ -133,7 +173,9 @@ export default function Explore() {
     await Promise.all(
       jobs.map(async (k) => {
         try {
-          const b = await request(k, q, mode, n, lang, ctrl.signal);
+          const b = await request(k, exact || q, mode, n, lang, ctrl.signal);
+          if (b.provider !== k || !Array.isArray(b.rows))
+            throw Error(t("Некорректный ответ", "Invalid response"));
           if (!ctrl.signal.aborted) B((a) => [...a, b]);
         } catch (e) {
           if (!ctrl.signal.aborted)
@@ -157,19 +199,38 @@ export default function Explore() {
         .includes(filter.toLowerCase()),
   );
   const source = sources[p];
+  if (id === "mine")
+    return (
+      <div className="explore">
+        <SearchHeader personal />
+        <Personal />
+      </div>
+    );
   return (
     <div className="explore">
-      <Header title={t("Открытия", "Explore")} />
+      <SearchHeader />
       <nav className="topics">
-        {sections.map(([key, ru, eng]) => (
+        {sections.slice(0, 4).map(([key, ru, eng]) => (
           <a
             href={"#explore/" + key}
             key={key}
-            aria-current={section[0] === key ? "page" : undefined}
+            aria-current={group === key ? "page" : undefined}
           >
             {t(ru, eng)}
           </a>
         ))}
+        <details open={["art", "economy"].includes(group)}>
+          <summary>{t("Ещё темы", "More topics")}</summary>
+          {sections.slice(4).map(([key, ru, eng]) => (
+            <a
+              key={key}
+              href={"#explore/" + key}
+              aria-current={group === key ? "page" : undefined}
+            >
+              {t(ru, eng)}
+            </a>
+          ))}
+        </details>
       </nav>
       <form
         onSubmit={(e) => {
@@ -183,13 +244,8 @@ export default function Explore() {
             value={combined ? "all" : p}
             onChange={(e) => {
               clear();
-              C(e.target.value === "all");
-              P(
-                e.target.value === "all"
-                  ? "cross"
-                  : (e.target.value as Provider),
-              );
-              M(e.target.value === "bank" ? Object.keys(indicators)[0] : "");
+              if (exact) Q("");
+              go("explore/" + group + "/" + e.target.value);
             }}
           >
             {group === "science" && (
@@ -197,7 +253,7 @@ export default function Explore() {
             )}
             {options.map((k) => (
               <option key={k} value={k}>
-                {sources[k].name}
+                {k === "gut" ? "Project Gutenberg · Gutendex" : sources[k].name}
               </option>
             ))}
           </select>
@@ -214,7 +270,7 @@ export default function Explore() {
               <option value="en">English</option>
             </select>
           ) : null}
-          {!combined && (modes[p] || p === "bank") && (
+          {!exact && !combined && (modes[p] || p === "bank") && (
             <select
               aria-label={t("Параметр", "Field")}
               value={mode}
@@ -243,18 +299,38 @@ export default function Explore() {
           )}
         </div>
         <div className="lookup">
-          <input
-            type="search"
-            maxLength={160}
-            required
-            value={q}
-            aria-label={t("Запрос", "Query")}
-            onChange={(e) => {
-              clear();
-              Q(e.target.value);
-            }}
-            placeholder={p === "fred" ? "GDP" : section[3]}
-          />
+          {p === "bank" ? (
+            <Countries
+              value={q}
+              change={(v) => {
+                clear();
+                Q(v);
+              }}
+            />
+          ) : (
+            <input
+              type="search"
+              maxLength={160}
+              required
+              value={q}
+              aria-label={t("Запрос", "Query")}
+              onChange={(e) => {
+                clear();
+                Q(e.target.value);
+              }}
+              placeholder={
+                p === "fred"
+                  ? "GDP"
+                  : p === "nasa"
+                    ? "Apollo 11"
+                    : mode === "isbn"
+                      ? "ISBN"
+                      : group === "books"
+                        ? t("Книга или автор", "Book or author")
+                        : section[3]
+              }
+            />
+          )}
           <button className="primary" disabled={!q.trim() || busy}>
             <Search />
             {t("Найти", "Search")}
@@ -263,8 +339,8 @@ export default function Explore() {
         <small>
           {p === "bank"
             ? t(
-                "Коды стран ISO через точку с запятой",
-                "ISO country codes separated by semicolons",
+                "Сравнение за одинаковый период",
+                "Compare over the same period",
               )
             : p === "fred"
               ? t("Введите код ряда FRED", "Enter a FRED series ID")
@@ -272,6 +348,7 @@ export default function Explore() {
                   "Запрос отправится только после нажатия «Найти».",
                   "Sent only when you search.",
                 )}{" "}
+          {exact && <span>{t("Точный поиск DOI", "Exact DOI lookup")} · </span>}
           {!combined && (
             <a
               href={source.docs}
@@ -288,54 +365,62 @@ export default function Explore() {
         {busy && t("Идёт поиск…", "Searching…")}
         {error}
       </div>
-      {!page && !busy && !error && (
+      {readable.length > 0 && (
         <section>
-          <h2>{t("С чего начать", "Starting points")}</h2>
-          {sections
-            .filter((x) => x[0] === section[0])
-            .map((x) => (
-              <div className="row wrap" key={x[0]}>
-                {[
-                  x[3],
-                  ...(
-                    {
-                      books: ["Лев Толстой", "Franz Kafka"],
-                      science: ["Game theory", "10.1038/nature12373"],
-                      wiki: ["Этика", "Теория игр"],
-                      history: ["Клеопатра", "Ренессанс"],
-                      economy: ["JPN;CHN", "FRA;ITA"],
-                      language: ["book", "learn"],
-                      art: ["Van Gogh", "Hokusai"],
-                      space: ["Mars", "Hubble"],
-                    } as Record<string, string[]>
-                  )[x[0]],
-                ].map((v) => (
-                  <button key={v} className="secondary" onClick={() => Q(v)}>
-                    {v}
-                  </button>
-                ))}
+          <h2>{t("Можно читать сейчас", "Ready to read")}</h2>
+          {readable.map(({ book, index }) => (
+            <div key={index} className="readybook">
+              <Cover book={book} />
+              <div>
+                <strong>{book.title}</strong>
+                <small>{book.author}</small>
               </div>
-            ))}
-          {!!all.filter((a) => a.target?.startsWith("ext:")).length && (
-            <>
-              <h2>{t("Сохранённые материалы", "Saved materials")}</h2>
-              {all
-                .filter((a) => a.target?.startsWith("ext:"))
-                .slice(0, 12)
-                .map((a) => (
-                  <button
-                    className="line w-full"
-                    key={a.id}
-                    onClick={() => openItem(a)}
-                  >
-                    {a.title}
-                  </button>
-                ))}
-            </>
-          )}
+              <button className="primary" onClick={() => readClassic(index)}>
+                {t("Читать", "Read")}
+              </button>
+            </div>
+          ))}
         </section>
       )}
-      {!!batches.length && (
+      {!page && !busy && !error && p !== "bank" && (
+        <section>
+          <h2>{t("Примеры запросов", "Try a search")}</h2>
+          <div className="row wrap">
+            {(p === "nasa"
+              ? ["Apollo 11", "Mars", "Hubble"]
+              : p === "gut"
+                ? ["*", "Dickens"]
+                : mode === "isbn"
+                  ? ["9780141439518"]
+                  : group === "science"
+                    ? ["Climate change", "Game theory", "10.1038/nature12373"]
+                    : group === "wiki"
+                      ? ["Философия", "Рим", "Клеопатра", "Ренессанс"]
+                      : group === "books"
+                        ? ["Белые ночи", "Лев Толстой", "Jane Austen"]
+                        : [section[3]]
+            ).map((v) => (
+              <button
+                key={v}
+                className="secondary"
+                onClick={() => {
+                  clear();
+                  Q(v);
+                }}
+              >
+                {v === "*" ? t("Популярные книги", "Popular books") : v}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {group === "books" && !!batches.length && (
+        <h2>{t("Каталог · ссылки без файла", "Catalog · links only")}</h2>
+      )}
+      {p === "bank" && results.length > 0 && (
+        <Comparison rows={results} mode={mode} />
+      )}
+      {p !== "bank" && !!batches.length && (
         <div className="row wrap filters">
           <input
             type="search"
@@ -347,7 +432,7 @@ export default function Explore() {
             value={filter}
             onChange={(e) => F(e.target.value)}
           />
-          {group === "science" && (
+          {group === "science" && p !== "nasa" && (
             <>
               <label>
                 <input
@@ -377,7 +462,7 @@ export default function Explore() {
           )}
         </div>
       )}
-      {!busy && !!batches.length && !results.length && (
+      {!busy && !error && !!batches.length && !results.length && (
         <p>{t("Нет совпадений", "No matches")}</p>
       )}
       {results.map((x) => (
@@ -409,13 +494,7 @@ function RecordView({ x }: { x: Result }) {
   const old = all.find(
     (a) => a.target === key && a.kind !== "source" && a.kind !== "lesson",
   );
-  const credit = joinText(
-    s.name,
-    x.author,
-    x.year,
-    x.license || s.terms,
-    x.url,
-  );
+  const credit = joinText(s.name, x.author, x.year, creditFor(x), x.url);
   const draft: Draft = {
     kind:
       s.group === "language"
@@ -482,7 +561,13 @@ function RecordView({ x }: { x: Result }) {
       <small>
         {joinText(
           s.name,
-          x.kind,
+          x.kind === "journal-article"
+            ? t("Статья в журнале", "Journal article")
+            : x.kind === "book"
+              ? t("Книга", "Book")
+              : x.kind === "author"
+                ? t("Автор", "Author")
+                : x.kind,
           x.year,
           new Date(x.at).toLocaleDateString(t("ru", "en")),
         )}
@@ -490,15 +575,27 @@ function RecordView({ x }: { x: Result }) {
       <h2>{x.title}</h2>
       {x.author && <p>{x.author}</p>}
       {x.body && <p className="excerpt">{x.body}</p>}
-      {x.series && <Series x={x} />}
+      {x.series && x.provider === "fred" && (
+        <Comparison rows={[x]} mode="fred" />
+      )}
       {x.doi && <p>DOI {x.doi}</p>}
       {x.cites !== undefined && (
         <p>
           {t("Цитирования", "Citations")} · {s.name} · {x.cites}
         </p>
       )}
-      <small>{x.license || s.terms}</small>
+      <small>{creditFor(x)}</small>
       <div className="row wrap">
+        <button
+          className="primary"
+          onClick={() => (old ? openItem(old) : store(draft))}
+        >
+          {old
+            ? t("Открыть запись", "Open saved")
+            : s.group === "books"
+              ? t("Сохранить ссылку", "Save link")
+              : t("Сохранить", "Save")}
+        </button>
         <a className="textlink" target="_blank" rel="noreferrer" href={x.url}>
           {t("Оригинал", "Original")} <ArrowUpRight size={15} />
         </a>
@@ -517,102 +614,102 @@ function RecordView({ x }: { x: Result }) {
             {t("Произношение", "Audio")} ↗
           </a>
         )}
-        <button
-          className="secondary"
-          onClick={() => (old ? openItem(old) : store(draft))}
-        >
-          {old ? t("Открыть запись", "Open saved") : t("Сохранить", "Save")}
-        </button>
-        <button
-          onClick={() =>
-            modal("note", {
-              ...draft,
-              kind: "note",
-              target: undefined,
-              body: credit,
-            })
-          }
-        >
-          {t("Заметка", "Note")}
-        </button>
-        <button
-          onClick={() =>
-            modal("note", {
-              ...draft,
-              kind: "note",
-              sub: "quote",
-              target: undefined,
-              body: "",
-            })
-          }
-        >
-          {t("Цитата", "Quote")}
-        </button>
-        <button
-          onClick={() =>
-            modal("card", { title: x.title, body: draft.body, url: x.url })
-          }
-        >
-          {t("Карточка", "Flashcard")}
-        </button>
-        {old && (
-          <button onClick={() => modal("edge", { parent: old.id })}>
-            {t("Связать", "Connect")}
-          </button>
-        )}
       </div>
       <details>
-        <summary>
-          {t("Учебный план и библиография", "Study plan and bibliography")}
-        </summary>
+        <summary>{t("Другие действия", "More actions")}</summary>
         <div className="row wrap">
-          <select
-            aria-label={t("Назначение", "Destination")}
-            value={project}
-            onChange={(e) => setProject(e.target.value)}
+          {" "}
+          <button
+            onClick={() =>
+              modal("note", {
+                ...draft,
+                kind: "note",
+                target: undefined,
+                body: credit,
+              })
+            }
           >
-            <option value="">
-              {t("Программа или исследование", "Course or project")}
-            </option>
-            {all
-              .filter((a) => ["research", "program"].includes(a.kind))
-              .map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.title}
-                </option>
-              ))}
-          </select>
-          {parent && (
-            <button
-              className="secondary"
-              disabled={all.some(
-                (a) => a.parent === project && a.target === key,
-              )}
-              onClick={() =>
-                store({
-                  ...source,
-                  parent: project,
-                  kind: parent.kind === "research" ? "source" : "lesson",
-                })
-              }
-            >
-              {t("Добавить", "Add")}
+            {t("Заметка", "Note")}
+          </button>
+          <button
+            onClick={() =>
+              modal("note", {
+                ...draft,
+                kind: "note",
+                sub: "quote",
+                target: undefined,
+                body: "",
+              })
+            }
+          >
+            {t("Цитата", "Quote")}
+          </button>
+          <button
+            onClick={() =>
+              modal("card", { title: x.title, body: draft.body, url: x.url })
+            }
+          >
+            {t("Карточка", "Flashcard")}
+          </button>
+          {old && (
+            <button onClick={() => modal("edge", { parent: old.id })}>
+              {t("Связать", "Connect")}
             </button>
           )}
-          {[false, true].map((r) => (
-            <button
-              key={String(r)}
-              onClick={() =>
-                download(
-                  r ? "citation.ris" : "citation.bib",
-                  bib([fresh(source)], r),
-                )
-              }
-            >
-              {r ? "RIS" : "BibTeX"}
-            </button>
-          ))}
         </div>
+        <details>
+          <summary>
+            {t("Учебный план и библиография", "Study plan and bibliography")}
+          </summary>
+          <div className="row wrap">
+            <select
+              aria-label={t("Назначение", "Destination")}
+              value={project}
+              onChange={(e) => setProject(e.target.value)}
+            >
+              <option value="">
+                {t("Программа или исследование", "Course or project")}
+              </option>
+              {all
+                .filter((a) => ["research", "program"].includes(a.kind))
+                .map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.title}
+                  </option>
+                ))}
+            </select>
+            {parent && (
+              <button
+                className="secondary"
+                disabled={all.some(
+                  (a) => a.parent === project && a.target === key,
+                )}
+                onClick={() =>
+                  store({
+                    ...source,
+                    parent: project,
+                    kind: parent.kind === "research" ? "source" : "lesson",
+                  })
+                }
+              >
+                {t("Добавить", "Add")}
+              </button>
+            )}
+            {[false, true].map((r) => (
+              <button
+                key={String(r)}
+                onClick={() =>
+                  download(
+                    r ? "citation.ris" : "citation.bib",
+                    bib([fresh(source)], r),
+                  )
+                }
+              >
+                {r ? "RIS" : "BibTeX"}
+              </button>
+            ))}
+          </div>
+        </details>
       </details>
     </article>
   );
@@ -620,83 +717,34 @@ function RecordView({ x }: { x: Result }) {
 function joinText(...a: (string | undefined)[]) {
   return a.filter(Boolean).join(" · ");
 }
-function Series({ x }: { x: Result }) {
-  const [from, F] = useState("2000"),
-    [to, T] = useState(""),
-    [point, P] = useState("");
-  const data = x.series!.filter(
-    ([date]) => date >= from && (!to || date.slice(0, 4) <= to),
-  );
-  const values = data.map((a) => a[1]),
-    min = Math.min(...values),
-    max = Math.max(...values);
+function creditFor(x: Result) {
   return (
-    <div>
-      <div className="row wrap">
-        {[from, to].map((v, i) => (
-          <input
-            key={i}
-            style={{ width: 110 }}
-            value={v}
-            inputMode="numeric"
-            maxLength={4}
-            aria-label={i ? t("По год", "Through") : t("С года", "From")}
-            placeholder={i ? "2026" : "2000"}
-            onChange={(e) => (i ? T : F)(e.target.value.replace(/\D/g, ""))}
-          />
-        ))}
-        <button
-          onClick={() =>
-            download(
-              "series.csv",
-              csv([["Date", x.title], ...data]),
-              "text/csv",
-            )
-          }
-        >
-          CSV
-        </button>
-      </div>
-      {data.length ? (
-        <>
-          <svg
-            style={{ width: "100%", height: 160 }}
-            viewBox="0 0 600 160"
-            aria-label={x.title}
-            role="img"
-          >
-            {data.map(([d, v], i) => {
-              const a = 6 + (588 * i) / Math.max(1, data.length - 1),
-                b = 146 - (130 * (v - min)) / (max - min || 1);
-              return (
-                <circle
-                  key={d}
-                  cx={a}
-                  cy={b}
-                  r="4"
-                  fill="currentColor"
-                  onPointerEnter={() => P(d + " · " + v.toLocaleString())}
-                  onClick={() => P(d + " · " + v.toLocaleString())}
-                >
-                  <title>{d + " · " + v}</title>
-                </circle>
-              );
-            })}
-          </svg>
-          <output>{point || data.at(-1)?.join(" · ")}</output>
-          <details>
-            <summary>{t("Данные", "Data")}</summary>
-            {data.map(([d, v]) => (
-              <p key={d}>
-                {d} · {v.toLocaleString()}
-              </p>
-            ))}
-          </details>
-        </>
-      ) : (
-        t("Нет данных", "No observations")
-      )}
-    </div>
+    x.license ||
+    (x.provider === "ol"
+      ? t(
+          "Обложка и метаданные Open Library",
+          "Cover and metadata from Open Library",
+        )
+      : x.provider === "arxiv"
+        ? "arXiv"
+        : x.provider === "datamuse"
+          ? "Datamuse"
+          : sources[x.provider].terms)
+  );
+}
+function SearchHeader({ personal = false }: { personal?: boolean }) {
+  return (
+    <>
+      <Header title={t("Поиск", "Search")} />
+      <nav className="topics">
+        <a href="#explore/books" aria-current={!personal ? "page" : undefined}>
+          {t("В источниках", "Sources")}
+        </a>
+        <a href="#explore/mine" aria-current={personal ? "page" : undefined}>
+          {t("В моих материалах", "My materials")}
+        </a>
+      </nav>
+    </>
   );
 }
 export function Definition() {

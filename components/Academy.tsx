@@ -1,18 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useActivity } from "./useActivity";
+import { useState } from "react";
 import { Plus, PenLine, Layers, Check } from "lucide-react";
 import {
   db,
-  save,
   fresh,
   ui,
   t,
   patch,
-  day,
   go,
   openItem,
   modal,
   safeUrl,
-  toast,
   percent,
   norm,
   type Entry,
@@ -47,24 +45,7 @@ function Lesson({ x, program }: { x: Entry; program: Entry }) {
     [answer, A] = useState(""),
     [work, W] = useState(x.draft || ""),
     [result, R] = useState("");
-  useEffect(() => {
-    const start = Date.now(),
-      store = db;
-    return () => {
-      const seconds = Math.floor((Date.now() - start) / 1000);
-      if (seconds > 2)
-        void store.items.put(
-          fresh({
-            kind: "session",
-            title: x.title,
-            sub: "learning",
-            parent: x.id,
-            date: day(),
-            seconds,
-          }),
-        );
-    };
-  }, [x.id]);
+  useActivity("learning", x.id, x.title);
   async function finish() {
     const ok =
       !x.question || !x.answer || norm(answer.trim()) === norm(x.answer.trim());

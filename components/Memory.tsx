@@ -22,7 +22,7 @@ export default function Memory() {
   const [q, Q] = useState(""),
     [deck, D] = useState(""),
     [flip, F] = useState(""),
-    [now, N] = useState(Date.now()),
+    [now, N] = useState(Date.now),
     [busy, B] = useState(false);
   useEffect(() => {
     const timer = setInterval(() => N(Date.now()), 10000);

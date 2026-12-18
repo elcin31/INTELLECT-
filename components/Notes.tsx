@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import gfm from "remark-gfm";
 import { useLiveQuery } from "dexie-react-hooks";
@@ -21,17 +21,20 @@ import { markdown, network, types } from "@/lib/knowledge";
 import { Header, Row, MoreList, Icon, Empty, useSpace } from "./ui";
 function FileView({ id }: { id: string }) {
   const f = useLiveQuery(() => db.files.get(id), [id]),
-    [url, set] = useState("");
+    preview = useRef<HTMLImageElement>(null);
   useEffect(() => {
-    if (f && /^image\/(png|jpeg|webp|gif)$/.test(f.data.type)) {
-      const u = URL.createObjectURL(f.data);
-      set(u);
-      return () => URL.revokeObjectURL(u);
-    }
+    const image = preview.current;
+    if (!image || !f) return;
+    const url = URL.createObjectURL(f.data);
+    image.src = url;
+    return () => URL.revokeObjectURL(url);
   }, [f]);
   return f ? (
     <div>
-      {url && <img src={url} alt={f.name} className="max-h-72" />}
+      {/^image\/(png|jpeg|webp|gif)$/.test(f.data.type) && (
+        // oxlint-disable-next-line next/no-img-element -- Private IndexedDB attachment with local blob URL and unknown intrinsic dimensions.
+        <img ref={preview} alt={f.name} className="max-h-72" />
+      )}
       <button onClick={() => download(f.name, f.data)}>
         <Paperclip />
         {f.name}

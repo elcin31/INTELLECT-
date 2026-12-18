@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   Bold,
   Heading2,
@@ -80,8 +80,7 @@ export default function Editor() {
     };
     return save(item);
   }
-  const latest = useRef<(() => void) | null>(null);
-  latest.current = () => {
+  const saveDraft = useEffectEvent((notify: boolean) => {
     if (
       auto &&
       changed &&
@@ -90,10 +89,12 @@ export default function Editor() {
       owner.current === db &&
       (x.title || x.body)
     )
-      void write();
-  };
+      void write().then(() => {
+        if (notify) savedAt(true);
+      });
+  });
   useEffect(() => {
-    const flush = () => latest.current?.();
+    const flush = () => saveDraft(false);
     window.addEventListener("pagehide", flush);
     return () => {
       window.removeEventListener("pagehide", flush);
@@ -102,9 +103,9 @@ export default function Editor() {
   }, []);
   useEffect(() => {
     if (!changed || !auto || !(x.title || x.body)) return;
-    const timeout = setTimeout(() => write().then(() => savedAt(true)), 650);
+    const timeout = setTimeout(() => saveDraft(true), 650);
     return () => clearTimeout(timeout);
-  }, [x, changed]);
+  }, [x, changed, auto]);
   const field = (
     key: keyof Entry,
     label: string,

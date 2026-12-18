@@ -1,4 +1,4 @@
-import { db, go, fresh, t, toast, type Entry } from "./db";
+import { db, go, t, toast } from "./db";
 export const classics = [
   ["Белые ночи", "Фёдор Достоевский", "1848"],
   ["Ася", "Иван Тургенев", "1858"],

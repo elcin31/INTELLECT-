@@ -1,18 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Search, Plus } from "lucide-react";
-import {
-  t,
-  ui,
-  modal,
-  dateText,
-  db,
-  save,
-  toast,
-  go,
-  safeUrl,
-  type Entry,
-} from "@/lib/db";
+import { t, ui, modal, dateText, safeUrl, type Entry } from "@/lib/db";
 import { Dialog, useSpace } from "./ui";
 import { lookup } from "@/lib/references";
 export function Attribution({ x }: { x: Partial<Entry> }) {

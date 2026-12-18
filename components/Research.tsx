@@ -1,4 +1,4 @@
-import { t, modal, openItem, download, go } from "@/lib/db";
+import { t, modal, openItem, download } from "@/lib/db";
 import { Header, Row, Empty, useSpace } from "./ui";
 import { Actions } from "./Notes";
 import { Attribution } from "./Catalog";

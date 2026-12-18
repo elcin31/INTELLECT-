@@ -1,5 +1,5 @@
 import Transfer from "./Transfer";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { ui, openItem, configure, guest, t, toast, go } from "@/lib/db";
 import { cloud } from "@/lib/auth";
 import { Header, Row, Field, Panel, useSpace } from "./ui";
@@ -99,14 +99,15 @@ export function Account() {
 }
 export function Settings() {
   const { settings: s } = useSpace();
+  return (
+    <PreferenceFields key={JSON.stringify([s.title, s.goal, s.interest])} />
+  );
+}
+function PreferenceFields() {
+  const { settings: s } = useSpace();
   const [name, N] = useState(s.title),
     [goal, G] = useState(String(s.goal ?? 30)),
     [interest, I] = useState(s.interest);
-  useEffect(() => {
-    N(s.title);
-    G(String(s.goal ?? 30));
-    I(s.interest);
-  }, [s.title, s.goal, s.interest]);
   return (
     <form
       className="stack"
@@ -190,7 +191,8 @@ export default function Profile() {
                 key={x.id}
                 onClick={() => {
                   const n = all.find((v) => v.id === x.parent);
-                  n ? openItem(n) : go("analytics");
+                  if (n) openItem(n);
+                  else go("analytics");
                 }}
               />
             ))}

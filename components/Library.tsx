@@ -9,20 +9,17 @@ import {
   UploadCloud,
   Ellipsis,
   Search,
-  BookOpen,
 } from "lucide-react";
 import {
   t,
   go,
   modal,
   ui,
-  db,
   patch,
   day,
   norm,
   searchable,
   safeUrl,
-  toast,
   type Entry,
 } from "@/lib/db";
 import {

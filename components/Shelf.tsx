@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, Ellipsis, BookOpen } from "lucide-react";
 import { type Entry, t, go, modal } from "@/lib/db";
@@ -7,7 +8,13 @@ export function Cover({ book }: { book: Partial<Entry> }) {
   return (
     <span className="cover">
       {coverUrl(book.cover) ? (
-        <img src={book.cover} alt="" draggable={false} />
+        <Image
+          unoptimized
+          fill
+          src={coverUrl(book.cover)}
+          alt=""
+          draggable={false}
+        />
       ) : (
         <span className="cloth">
           <BookOpen />

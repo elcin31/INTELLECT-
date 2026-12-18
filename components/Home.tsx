@@ -1,41 +1,38 @@
+import { useEffect, useState } from "react";
 import {
   CalendarDays,
   Plus,
   ArrowRight,
   Pencil,
   BookOpen,
-  NotebookPen,
   GraduationCap,
   Feather,
-  Brain,
-  ChevronRight,
-  Clock3,
   Layers,
 } from "lucide-react";
 import { useSpace, Icon, Row } from "./ui";
-import {
-  t,
-  day,
-  minutes,
-  dateText,
-  go,
-  modal,
-  openItem,
-  percent,
-} from "@/lib/db";
+import { t, day, minutes, dateText, modal, openItem, percent } from "@/lib/db";
 import { Shelf } from "./Shelf";
 export default function Home() {
   const { all, settings: s } = useSpace();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const refresh = () => setNow(new Date());
+    const timer = setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
   const books = all.filter((x) => x.kind === "book" && !x.archived);
   const active = books
     .filter((x) => ["1", "4"].includes(x.status || ""))
     .sort((a, b) => (b.at || 0) - (a.at || 0));
   const current = active[0];
   const goal = s.goal || 30,
-    spent = minutes(all),
+    spent = minutes(all, day(now)),
     progress = percent(spent, goal);
-  const now = new Date(),
-    hour = now.getHours(),
+  const hour = now.getHours(),
     greeting =
       hour < 5
         ? t("Доброй ночи", "Good evening")
@@ -48,7 +45,7 @@ export default function Home() {
     .filter((x) => ["note", "concept"].includes(x.kind))
     .slice(0, 3);
   const due = all.filter(
-    (x) => x.kind === "card" && (x.due || 0) <= Date.now(),
+    (x) => x.kind === "card" && (x.due || 0) <= now.getTime(),
   );
   const programs = all.filter((x) => x.kind === "program" && !x.done),
     planned = books.filter((b) => b.status === "0");
@@ -158,14 +155,14 @@ export default function Home() {
             </div>
             <div className="week">
               {Array.from({ length: 7 }, (_, i) => {
-                const d = new Date();
+                const d = new Date(now);
                 d.setDate(now.getDate() - ((now.getDay() + 6) % 7) + i);
                 const m = minutes(all, day(d));
                 return (
                   <span
                     key={i}
                     title={m + " " + t("мин", "min")}
-                    className={day(d) === day() ? "today" : ""}
+                    className={day(d) === day(now) ? "today" : ""}
                   >
                     <b
                       style={

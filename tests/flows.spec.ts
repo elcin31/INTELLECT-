@@ -219,3 +219,21 @@ test("Search inside a book and preserve a created annotation", async ({
   await route(p, "notes");
   await expect(p.locator(".prose")).toContainText("Проверка автосохранения");
 });
+
+test("Приватное изображение заметки читается из IndexedDB после перезагрузки", async ({
+  page,
+}) => {
+  await route(page, "notes");
+  await btn(page, "Создать").click();
+  await page.getByLabel("Название", { exact: true }).fill("Иллюстрация");
+  await page.getByLabel(/Вложение до/).setInputFiles("public/icon192.png");
+  await expect(page.getByText("Автосохранение")).toBeVisible();
+  await btn(page, "Сохранить").click();
+  const preview = page.getByRole("img", { name: "icon192.png" });
+  await expect(preview).toHaveAttribute("src", /^blob:/);
+  await page.reload();
+  await expect(preview).toHaveAttribute("src", /^blob:/);
+  await expect
+    .poll(() => preview.evaluate((img: HTMLImageElement) => img.naturalWidth))
+    .toBe(192);
+});

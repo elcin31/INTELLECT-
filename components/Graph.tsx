@@ -8,7 +8,7 @@ import {
   PenLine,
   Download,
 } from "lucide-react";
-import { t, norm, go, modal, openItem, download, type Entry } from "@/lib/db";
+import { t, norm, modal, openItem, download, type Entry } from "@/lib/db";
 import { network, names } from "@/lib/knowledge";
 import { Header, Delete, Icon, useSpace, MoreList, Empty } from "./ui";
 const colors: Record<string, string> = {

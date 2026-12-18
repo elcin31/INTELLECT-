@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Search, Plus } from "lucide-react";
-import { t, go, modal, openItem, norm, searchable } from "@/lib/db";
+import { t, modal, openItem, norm, searchable } from "@/lib/db";
 import { disciplines, names } from "@/lib/knowledge";
 import { useSpace, Header, Row, MoreList, Empty } from "./ui";
 import { Actions, Body } from "./Notes";

@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState, useMemo, type ComponentType } from "react";
+import Image from "next/image";
+import { useEffect, useState, type ComponentType } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
@@ -22,11 +23,7 @@ import {
   Sun,
   Moon,
   PanelLeft,
-  ChevronDown,
-  CloudOff,
-  Ellipsis,
   WifiOff,
-  HardDrive,
   Settings2,
 } from "lucide-react";
 import {
@@ -218,7 +215,14 @@ export default function App() {
   if (!data || user !== data.user)
     return (
       <div className="loading">
-        <img src="/mark.svg" width="56" alt="INTELLECT" />
+        <Image
+          unoptimized
+          loading="eager"
+          src="/mark.svg"
+          height="56"
+          width="56"
+          alt="INTELLECT"
+        />
       </div>
     );
   const [section, id = ""] = route.split("/");
@@ -240,7 +244,14 @@ export default function App() {
   );
   const logo = (
     <a href="#home" className="logo" aria-label="INTELLECT">
-      <img src="/mark.svg" height="38" width="38" alt="" />
+      <Image
+        unoptimized
+        loading="eager"
+        src="/mark.svg"
+        height="38"
+        width="38"
+        alt=""
+      />
       <span>INTELLECT</span>
     </a>
   );

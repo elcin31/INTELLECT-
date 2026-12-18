@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useActivity } from "./useActivity";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   Bookmark,
@@ -21,16 +22,12 @@ import {
   day,
   save,
   configure,
-  fresh,
   go,
   modal,
   t,
   norm,
   percent,
   toast,
-  remove,
-  type Entry,
-  type Draft,
 } from "@/lib/db";
 import { source, type DocumentSource } from "@/lib/formats";
 import { Icon, useSpace, MoreList, Delete } from "./ui";
@@ -107,9 +104,7 @@ export default function Reader() {
     offset: Math.min(1, Math.max(0, Number(parts[3] ?? book?.offset) || 0)),
   });
   const [doc, D] = useState<DocumentSource>(),
-    [text, T] = useState(""),
-    [busy, B] = useState(true),
-    [error, E] = useState(""),
+    [openError, E] = useState(""),
     [panel, P] = useState(""),
     [q, Q] = useState(""),
     [hits, H] = useState<(Loc & { text: string })[]>([]),
@@ -130,9 +125,25 @@ export default function Reader() {
     pos = useRef(loc.offset),
     job = useRef(0),
     wasOpen = useRef(false);
-  const marks = all.filter(
-    (x) => x.parent === id && ["bookmark", "highlight"].includes(x.kind),
+  const marks = useMemo(
+    () =>
+      all.filter(
+        (x) => x.parent === id && ["bookmark", "highlight"].includes(x.kind),
+      ),
+    [all, id],
   );
+  const available = !!book;
+  const format = book?.format;
+  const request = useMemo(() => ({ doc, loc, zoom, vw }), [doc, loc, zoom, vw]);
+  const [rendered, setRendered] = useState<{
+    request: typeof request;
+    text: string;
+    error?: string;
+  }>();
+  const current = rendered?.request === request ? rendered : undefined;
+  const error = openError || current?.error;
+  const busy = !current || !!error;
+  const text = current?.text || "";
   const pdf = doc?.pdf;
   const opt = (changes: Partial<typeof preferences>) => {
     const next = { ...cfg, ...changes };
@@ -157,14 +168,18 @@ export default function Reader() {
     P("");
     S(undefined);
   }
+  const cancelSearch = useEffectEvent(() => {
+    job.current++;
+  });
   useEffect(() => {
-    E("");
     let dead = false,
       opened: DocumentSource | undefined;
     const store = db;
     (async () => {
       try {
-        if (!book) throw Error(t("Книга не найдена", "Book not found"));
+        const book = available ? await store.items.get(id) : undefined;
+        if (!book || book.deleted)
+          throw Error(t("Книга не найдена", "Book not found"));
         const file = await store.files.get(id);
         if (!file)
           throw Error(
@@ -179,13 +194,15 @@ export default function Reader() {
           opened.close();
           return;
         }
+        E("");
         D(opened);
-        if (
-          !Number.isInteger(loc.chapter) ||
-          loc.chapter < 0 ||
-          loc.chapter >= opened.titles.length
-        )
-          L({ chapter: 0, offset: 0 });
+        const count = opened.titles.length;
+        L((v) =>
+          Number.isInteger(v.chapter) && v.chapter >= 0 && v.chapter < count
+            ? v
+            : { chapter: 0, offset: 0 },
+        );
+        if (store !== db) return;
         await patch(id, {
           status: ["2", "4"].includes(book.status!) ? book.status : "1",
           started: book.started || day(),
@@ -199,46 +216,17 @@ export default function Reader() {
     window.addEventListener("resize", resize);
     return () => {
       dead = true;
-      job.current++;
+      cancelSearch();
       opened?.close();
       window.removeEventListener("resize", resize);
     };
-  }, [id, !!book]);
-  useEffect(() => {
-    if (!doc) return;
-    let last = Date.now(),
-      seconds = 0;
-    const owner = db,
-      session = fresh({
-        kind: "session",
-        parent: id,
-        title: book!.title,
-        date: day(),
-        sub: "reading",
-      });
-    const tick = () => {
-      const now = Date.now();
-      if (!document.hidden && now - last < 65000)
-        seconds += (now - last) / 1000;
-      last = now;
-      if (owner === db && seconds >= 1)
-        save({ ...session, seconds: Math.round(seconds) });
-    };
-    const iv = setInterval(tick, 15000);
-    document.addEventListener("visibilitychange", tick);
-    return () => {
-      clearInterval(iv);
-      document.removeEventListener("visibilitychange", tick);
-      tick();
-    };
-  }, [doc]);
+  }, [id, available]);
+  useActivity("reading", id, book?.title ?? "", !!doc && !!book && !error);
   useEffect(() => {
     if (!doc || !viewport.current) return;
     let dead = false,
       cancel = () => {};
-    B(true);
-    E("");
-    T("");
+
     const el = viewport.current;
     (async () => {
       try {
@@ -286,40 +274,42 @@ export default function Reader() {
             page.cleanup();
           };
           await Promise.all([task.promise, tl.render()]);
-          if (!dead) T(layer.textContent || "");
+          if (!dead) setRendered({ request, text: layer.textContent || "" });
         } else {
           const body = await doc.read(loc.chapter);
           if (!dead) {
-            T(body);
             if (
-              book?.format === "EPUB" &&
+              format === "EPUB" &&
               !wasOpen.current &&
               !body &&
               loc.chapter === 0 &&
               doc.titles.length > 1
             ) {
               wasOpen.current = true;
-              jump(1, 0, false);
+              pos.current = 0;
+              L({ chapter: 1, offset: 0 });
               return;
             }
+            setRendered({ request, text: body });
           }
         }
-        if (!dead) B(false);
       } catch {
         if (!dead)
-          E(
-            t(
+          setRendered({
+            request,
+            text: "",
+            error: t(
               "Не удалось открыть раздел. Проверьте файл.",
               "Could not display section. Check the file.",
             ),
-          );
+          });
       }
     })();
     return () => {
       dead = true;
       cancel();
     };
-  }, [doc, loc, zoom, vw]);
+  }, [request, doc, loc, zoom, pdf, format]);
   useEffect(() => {
     if (!doc || busy || error) return;
     const el = viewport.current!;
@@ -395,7 +385,7 @@ export default function Reader() {
       el.removeEventListener("scroll", scroll);
       window.removeEventListener("pagehide", persist);
     };
-  }, [doc, loc, busy, error, cfg, zoom, vw]);
+  }, [doc, loc, busy, error, cfg, zoom, vw, id, pdf]);
   useEffect(() => {
     if (busy || !CSS.highlights) return;
     const el = pdf
@@ -416,8 +406,8 @@ export default function Reader() {
       CSS.highlights.set(color, new Highlight(...ranges));
     }
     return () => colors.forEach((c) => CSS.highlights.delete(c));
-  }, [all, busy, loc, text]);
-  function pick() {
+  }, [marks, busy, loc, text, pdf]);
+  const pick = useEffectEvent(() => {
     const s = window.getSelection(),
       el = pdf ? pdfBox.current?.querySelector(".textLayer") : content.current;
     if (
@@ -436,11 +426,12 @@ export default function Reader() {
     before.setEnd(r.startContainer, r.startOffset);
     if (r.toString().length > 0)
       S({ body: r.toString().slice(0, 20000), at: before.toString().length });
-  }
+  });
   useEffect(() => {
-    document.addEventListener("selectionchange", pick);
-    return () => document.removeEventListener("selectionchange", pick);
-  }, [pdf]);
+    const listener = () => pick();
+    document.addEventListener("selectionchange", listener);
+    return () => document.removeEventListener("selectionchange", listener);
+  }, []);
   async function find() {
     if (!q.trim() || !doc) return;
     const key = ++job.current;
@@ -488,15 +479,16 @@ export default function Reader() {
     }
     jump(loc.chapter + dir, dir === -1 && cfg.paged ? 1 : 0);
   }
+  const navigate = useEffectEvent(turn);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (!doc || panel || ui.getState().modal || busy) return;
-      if (e.key === "ArrowRight") turn(1);
-      if (e.key === "ArrowLeft") turn(-1);
+      if (e.key === "ArrowRight") navigate(1);
+      if (e.key === "ArrowLeft") navigate(-1);
     };
     window.addEventListener("keydown", on);
     return () => window.removeEventListener("keydown", on);
-  }, [doc, loc, cfg, busy, panel]);
+  }, [doc, busy, panel]);
   const toggle = (v: string) => P(v === panel ? "" : v);
   const title = doc?.titles[loc.chapter] || "";
   const anchor = () => ({

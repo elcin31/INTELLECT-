@@ -137,7 +137,7 @@ export function csv(rows: unknown[][]) {
             const s = String(v ?? "");
             return (
               '"' +
-              (/^[\s]*[=@+\-]/.test(s) ? "'" : "") +
+              (/^[\s]*[=@+-]/.test(s) ? "'" : "") +
               s.replaceAll('"', '""') +
               '"'
             );

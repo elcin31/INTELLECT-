@@ -1,5 +1,5 @@
 import { features } from "@/lib/plans";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db, ui, guest, t, toast, type Entry } from "@/lib/db";
 import { backup, restore, exportRows } from "@/lib/portability";
@@ -28,9 +28,25 @@ export function FileLocation({ book }: { book: Entry }) {
       B(false);
     }
   }
+  const check = useEffectEvent(() => fileAction(book, "status"));
   useEffect(() => {
-    if (user !== guest) void action("status");
-  }, [user]);
+    if (user === guest) return;
+    let live = true;
+    void check()
+      .then((exists) => {
+        if (live) set(exists);
+      })
+      .catch((e) => {
+        if (live)
+          E(
+            (e as Error).message ||
+              t("Не удалось проверить файл", "File check failed"),
+          );
+      });
+    return () => {
+      live = false;
+    };
+  }, [user, book.id, book.hash]);
   return (
     <>
       <small>
@@ -41,7 +57,7 @@ export function FileLocation({ book }: { book: Entry }) {
       </small>
       {features.files && user !== guest && (
         <div className="row wrap">
-          {local && !remote && (
+          {local && remote === false && (
             <button
               type="button"
               disabled={busy}

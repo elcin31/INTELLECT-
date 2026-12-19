@@ -1885,3 +1885,10 @@ dialog form textarea {
   top: max(8px, env(safe-area-inset-top));
   bottom: auto;
 }
+.editor-status {
+  flex: 1 1 7rem;
+  padding-inline: 6px;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.3;
+}

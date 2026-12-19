@@ -106,10 +106,12 @@ export function revealFocus({ target }: FocusEvent<HTMLElement>) {
 export function Dialog({
   title,
   children,
+  inlineStatus = false,
   onDismiss = () => modal(),
 }: {
   title: string;
   children: ReactNode;
+  inlineStatus?: boolean;
   onDismiss?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null),
@@ -159,7 +161,7 @@ export function Dialog({
           </Icon>
         </div>
         {children}
-        {message && (
+        {!inlineStatus && message && (
           <div role="status" className="dialogstatus">
             {message}
           </div>

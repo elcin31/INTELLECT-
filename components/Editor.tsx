@@ -33,6 +33,7 @@ const tools = [
   [Table, "\n| A | B |\n|---|---|\n|   |   |\n", ""],
 ] as const;
 export default function Editor() {
+  const message = ui((s) => s.message);
   const { all } = useSpace(),
     { modal: mode, seed } = ui.getState(),
     kind = mode as Kind;
@@ -164,7 +165,7 @@ export default function Editor() {
     "card",
   );
   return (
-    <Dialog title={title}>
+    <Dialog title={title} inlineStatus>
       <form
         className="stack"
         onSubmit={async (e) => {
@@ -479,7 +480,12 @@ export default function Editor() {
           <button className="primary" type="submit" disabled={pending}>
             {t("Сохранить", "Save")}
           </button>
-          {saved && <small>{t("Автосохранение", "Autosaved")}</small>}
+          <span role="status" className={message ? "editor-status" : "sr-only"}>
+            {message}
+          </span>
+          {saved && !message && (
+            <small>{t("Автосохранение", "Autosaved")}</small>
+          )}
           {seed.id && (
             <Delete
               entry={x}

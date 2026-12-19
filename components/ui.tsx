@@ -1,5 +1,6 @@
 import {
-  useEffect,
+  useLayoutEffect,
+  type FocusEvent,
   useRef,
   useState,
   createContext,
@@ -69,6 +70,39 @@ export function Panel({
     </section>
   );
 }
+export function positionToast() {
+  const toast = document.querySelector<HTMLElement>(".toast");
+  const focus = document.activeElement;
+  if (!toast || !focus?.matches(":focus-visible") || focus.closest("dialog"))
+    return;
+  const box = focus.getBoundingClientRect();
+  toast.classList.remove("toast-top");
+  const message = toast.getBoundingClientRect();
+  if (box.bottom + 6 > message.top && box.top - 6 < message.bottom)
+    toast.classList.add("toast-top");
+}
+
+// Browser Tab scrolling does not account for fixed navigation or a sticky Save row.
+export function revealFocus({ target }: FocusEvent<HTMLElement>) {
+  requestAnimationFrame(() => {
+    if (target !== document.activeElement || !target.matches(":focus-visible"))
+      return;
+    const dialog = target.closest("dialog");
+    const box = target.getBoundingClientRect();
+    const bounds = dialog?.getBoundingClientRect();
+    const bar =
+      dialog?.querySelector("form .sticky") ??
+      (!dialog ? document.querySelector(".bottom") : null);
+    if (bar?.contains(target)) return;
+    const top = bounds?.top ?? 0;
+    const bottom = bar?.getClientRects().length
+      ? bar.getBoundingClientRect().top
+      : (bounds?.bottom ?? innerHeight);
+    if (box.top < top + 6 || box.bottom > bottom - 6)
+      target.scrollIntoView({ block: "center", inline: "nearest" });
+    if (!dialog) positionToast();
+  });
+}
 export function Dialog({
   title,
   children,
@@ -80,9 +114,12 @@ export function Dialog({
 }) {
   const ref = useRef<HTMLDialogElement>(null),
     message = ui((s) => s.message);
-  useEffect(() => {
+  // Close while still attached so the browser can restore the invoking control.
+  useLayoutEffect(() => {
     const d = ref.current!;
+    const opener = document.activeElement;
     d.showModal();
+    d.querySelector<HTMLElement>("[data-initial-focus]")?.focus();
     const viewport = window.visualViewport;
     function fitDialog() {
       if (!viewport) return;
@@ -96,11 +133,18 @@ export function Dialog({
       viewport?.removeEventListener("resize", fitDialog);
       viewport?.removeEventListener("scroll", fitDialog);
       d.close();
+      if (
+        document.activeElement === document.body &&
+        opener instanceof HTMLElement &&
+        opener.isConnected
+      )
+        opener.focus();
     };
   }, []);
   return (
     <dialog
       ref={ref}
+      onFocusCapture={revealFocus}
       aria-label={title}
       onCancel={onDismiss}
       onClick={(e) => {

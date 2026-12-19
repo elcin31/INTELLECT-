@@ -1876,3 +1876,12 @@ dialog[open] {
     font-size: 16px;
   }
 }
+
+/* Keep the editor field and its focus ring above the sticky save actions. */
+dialog form textarea {
+  max-height: max(80px, calc(var(--visible-height, 100dvh) - 154px));
+}
+.toast-top {
+  top: max(8px, env(safe-area-inset-top));
+  bottom: auto;
+}

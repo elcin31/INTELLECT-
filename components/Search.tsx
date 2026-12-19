@@ -52,6 +52,7 @@ export function Personal() {
           "Введите название, текст или тег",
           "Type a title, text or tag",
         )}
+        data-initial-focus
         autoFocus
         value={q}
         onChange={(e) => {

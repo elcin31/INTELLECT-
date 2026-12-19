@@ -44,7 +44,7 @@ export const go = (route: string) => {
   window.scrollTo(0, 0);
 };
 export const modal = (modal = "", seed: Partial<Entry> = {}) =>
-  ui.setState({ modal, seed });
+  ui.setState(modal ? { modal, seed, message: "" } : { modal, seed });
 let timer: ReturnType<typeof setTimeout>;
 export function toast(message: string) {
   ui.setState({ message });

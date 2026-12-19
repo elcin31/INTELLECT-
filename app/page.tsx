@@ -1,6 +1,11 @@
 "use client";
 import Image from "next/image";
-import { useEffect, useState, type ComponentType } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useState,
+  type ComponentType,
+} from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
@@ -32,7 +37,13 @@ import {
 } from "@/lib/db";
 import SearchDialog from "@/components/Search";
 import Home from "@/components/Home";
-import { Data, Dialog, Icon } from "@/components/ui";
+import {
+  Data,
+  Dialog,
+  Icon,
+  positionToast,
+  revealFocus,
+} from "@/components/ui";
 const Settings = dynamic(() =>
   import("@/components/Profile").then((m) => m.Settings),
 );
@@ -90,6 +101,7 @@ const client = new QueryClient({
 });
 export default function App() {
   const { route, user, online, modal: mode, message } = ui();
+  useLayoutEffect(positionToast, [message]);
   const [collapsed, collapse] = useState(false);
   const [update, setUpdate] = useState<ServiceWorker | null>(null);
   const data = useLiveQuery(
@@ -291,7 +303,7 @@ export default function App() {
                 </button>
               </div>
             </aside>
-            <div className="work">
+            <div className="work" onFocusCapture={revealFocus}>
               <header className="bar">
                 <div className="row">
                   <span className="wide">

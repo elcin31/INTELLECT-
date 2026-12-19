@@ -123,6 +123,7 @@ export default function Reader() {
     content = useRef<HTMLDivElement>(null),
     pdfBox = useRef<HTMLDivElement>(null),
     pos = useRef(loc.offset),
+    pendingNote = useRef<string | undefined>(parts[4]),
     job = useRef(0),
     wasOpen = useRef(false);
   const marks = useMemo(
@@ -317,6 +318,42 @@ export default function Reader() {
       cancel();
     };
   }, [request, doc, loc, zoom, pdf, format]);
+  // Consume the link once. Later reflows and chapter changes follow normal reading progress.
+  const revealPassage = useEffectEvent((viewport: HTMLElement) => {
+    const noteId = pendingNote.current;
+    pendingNote.current = undefined;
+    if (!noteId || format !== "EPUB" || !content.current) return;
+    const note = all.find(
+      (x) => x.id === noteId && x.kind === "note" && x.parent === id,
+    );
+    if (!note || note.chapter !== loc.chapter || note.at == null) return;
+
+    // Selection offsets count UTF-16 units in this chapter's rendered text.
+    // Never search elsewhere for an edited note or a repeated phrase.
+    const { at, body } = note;
+    const range =
+      Number.isSafeInteger(at) &&
+      at >= 0 &&
+      body?.trim() &&
+      text.startsWith(body, at)
+        ? rangeAt(content.current, at, body.length)
+        : null;
+    if (!range) {
+      toast(
+        t(
+          "Фрагмент не совпал. Открыто примерное место в главе.",
+          "Passage not matched. Showing the approximate location.",
+        ),
+      );
+      return;
+    }
+    const box = viewport.getBoundingClientRect();
+    const rect = range.getBoundingClientRect();
+    if (rect.height && (rect.top < box.top || rect.bottom > box.bottom)) {
+      viewport.scrollTop +=
+        rect.top - box.top - Math.max(0, (box.height - rect.height) / 2);
+    }
+  });
   useEffect(() => {
     if (!doc || busy || error) return;
     const el = viewport.current!;
@@ -368,6 +405,7 @@ export default function Reader() {
       if (!stopped)
         frame = requestAnimationFrame(() => {
           el.scrollTop = initial * (el.scrollHeight - el.clientHeight);
+          if (pendingNote.current) revealPassage(el);
           ready = true;
           el.dataset.ready = "true";
           track();

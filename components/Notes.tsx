@@ -241,7 +241,10 @@ export default function Notes() {
                           "/" +
                           (x.chapter || 0) +
                           "/" +
-                          (x.offset || 0),
+                          (x.offset || 0) +
+                          (source.format === "EPUB" && x.at != null
+                            ? "/" + x.id
+                            : ""),
                       )
                     : openItem(source)
                 }

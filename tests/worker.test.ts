@@ -20,10 +20,10 @@ it("limits cache to public navigation and static files, activates updates on dem
     },
     URL,
     location: { origin: "https://fixture.invalid" },
-    clients: { claim },
+    clients: { claim, matchAll: async () => [] },
     caches: {
       open: async () => cache,
-      keys: async () => ["foreign", "intellect-current", "intellect-old"],
+      keys: async () => ["foreign", "intellect-old", "intellect-current"],
       delete: remove,
     },
   });
@@ -60,4 +60,74 @@ it("limits cache to public navigation and static files, activates updates on dem
   await work;
   expect(respondWith).toHaveBeenCalledOnce();
   expect(match).toHaveBeenCalledWith("/mark.svg");
+});
+
+it("retains only missing hashed chunks of the previous build with open tabs", async () => {
+  const old = "/_next/static/chunks/123.0123456789abcdef.js";
+  const shared = "/_next/static/chunks/124.0123456789abcdef.js";
+  const origin = "https://fixture.invalid";
+  const urls = ["/", shared, "/api/private", old];
+  const remove = vi.fn();
+  const drop = vi.fn();
+  const match = vi.fn(async () => new Response("old script"));
+  const handlers = new Map<string, (event: unknown) => void>();
+  runInNewContext(
+    readFileSync("scripts/worker.js", "utf8")
+      .replace("__ID__", "current")
+      .replace("__LIST__", JSON.stringify(["/", shared])),
+    {
+      self: {
+        addEventListener: (name: string, handler: (event: unknown) => void) =>
+          handlers.set(name, handler),
+      },
+      clients: { matchAll: async () => [{}, {}], claim: vi.fn() },
+      location: { origin },
+      URL,
+      caches: {
+        keys: async () => [
+          "foreign",
+          "intellect-ancient",
+          "intellect-old",
+          "intellect-current",
+          "intellect-installing",
+        ],
+        delete: remove,
+        match,
+        open: async (key: string) => {
+          expect(key).toBe("intellect-old");
+          return {
+            keys: async () => urls.map((path) => new Request(origin + path)),
+            delete: (req: Request) => drop(req.url),
+          };
+        },
+      },
+    },
+  );
+  let work: Promise<unknown> = Promise.resolve();
+  const waitUntil = (p: Promise<unknown>) => {
+    work = p;
+  };
+  handlers.get("activate")!({ waitUntil });
+  await work;
+  expect(remove).toHaveBeenCalledExactlyOnceWith("intellect-ancient");
+  expect(drop.mock.calls.flat()).toEqual(
+    urls.slice(0, 3).map((path) => origin + path),
+  );
+  const respondWith = vi.fn(waitUntil);
+  for (const path of [
+    "/api/private",
+    "/_next/static/chunks/unhashed.js",
+    "https://other.invalid" + old,
+  ]) {
+    handlers.get("fetch")!({
+      request: new Request(new URL(path, origin)),
+      respondWith,
+    });
+  }
+  expect(respondWith).not.toHaveBeenCalled();
+  handlers.get("fetch")!({ request: new Request(origin + old), respondWith });
+  await work;
+  expect(match).toHaveBeenCalledExactlyOnceWith(old, {
+    cacheName: "intellect-old",
+  });
 });

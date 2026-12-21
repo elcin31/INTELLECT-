@@ -69,6 +69,24 @@ test("EPUB note shows the selected range after reflow", async ({ page: p }) => {
   expect(fallback.visible).toBe(false);
   await button(p, "В библиотеку").click();
   await p.locator('.bottom a[href="#notes"]').click();
+  // Model a pre-1.3 note without a separate source excerpt. Keep the
+  // new note intact so we also check that the correct record is selected.
+  await p.evaluate(async () => {
+    const read = <T>(r: IDBRequest<T>) =>
+      new Promise<T>((resolve, reject) => {
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+      });
+    const db = await read(indexedDB.open("intellect-device"));
+    const store = db.transaction("items", "readwrite").objectStore("items");
+    const old = await read(store.index("kind").get("note"));
+    delete old.example;
+    await read(store.add({ ...old, id: "legacy", title: "Старая заметка" }));
+    db.close();
+  });
+  await p.goto("/#notes/legacy");
+  await p.reload();
+  await expect(p.locator(".readingnote h2")).toHaveText("Старая заметка");
   await button(p, "Редактировать").click();
   await p.getByLabel("Текст", { exact: true }).fill("Штиль.");
   await button(p, "Сохранить").click();

@@ -1,3 +1,4 @@
+import { BookStudy } from "./BookStudy";
 import { FileLocation } from "./Transfer";
 import { useState, useRef } from "react";
 import {
@@ -132,6 +133,7 @@ export function BookInfo() {
   };
   return (
     <Dialog title={t("О книге", "Book details")}>
+      <BookStudy book={book} />
       <div className="row wrap">
         <button className="textlink" onClick={() => go("atlas/" + book.id)}>
           {t("Персонажи", "Characters")}
@@ -170,7 +172,7 @@ export function BookInfo() {
       >
         <div className="between">
           <div>
-            {book.format} · {book.progress}%{" "}
+            {book.format}
             {book.pages && " · " + book.pages + " " + t("стр.", "pages")}
             <FileLocation book={book} />
             {safeUrl(x.url) && (

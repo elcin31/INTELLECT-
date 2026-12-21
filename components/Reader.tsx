@@ -1,3 +1,4 @@
+import { excerpt } from "@/lib/book-study";
 import { useActivity } from "./useActivity";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
@@ -324,13 +325,17 @@ export default function Reader() {
     pendingNote.current = undefined;
     if (!noteId || format !== "EPUB" || !content.current) return;
     const note = all.find(
-      (x) => x.id === noteId && x.kind === "note" && x.parent === id,
+      (x) =>
+        x.id === noteId &&
+        (x.kind === "note" || x.kind === "highlight") &&
+        x.parent === id,
     );
     if (!note || note.chapter !== loc.chapter || note.at == null) return;
 
     // Selection offsets count UTF-16 units in this chapter's rendered text.
     // Never search elsewhere for an edited note or a repeated phrase.
-    const { at, body } = note;
+    const { at } = note;
+    const body = excerpt(note);
     const range =
       Number.isSafeInteger(at) &&
       at >= 0 &&
@@ -882,6 +887,8 @@ export default function Reader() {
                   ...anchor(),
                   title: i === 0 ? book?.title : i === 3 ? sel.body : "",
                   sub: i === 0 ? "quote" : undefined,
+                  // Keep the source passage separate from editable commentary.
+                  ...(mode === "note" ? { example: sel.body } : {}),
                   context:
                     i === 3
                       ? text.slice(

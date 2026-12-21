@@ -75,6 +75,17 @@ export default function Editor() {
       ...x,
       title: x.title.trim() || x.body?.trim().slice(0, 64) || title,
       ...(auto ? { history } : {}),
+      // A selection belongs to its original book, even if the note is reassigned.
+      ...(note && seed.at != null && x.parent !== seed.parent
+        ? {
+            chapter: undefined,
+            offset: undefined,
+            at: undefined,
+            cfi: undefined,
+            context: undefined,
+            example: undefined,
+          }
+        : {}),
       ...(kind === "edge" && x.title === ""
         ? { title: t("Связан с", "Linked to") }
         : {}),

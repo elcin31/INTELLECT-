@@ -1892,3 +1892,59 @@ dialog form textarea {
   font-size: 13px;
   line-height: 1.3;
 }
+
+.book-study {
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 16px;
+}
+.book-study progress {
+  width: 100%;
+  display: block;
+  margin-top: 10px;
+}
+.book-study summary {
+  list-style: none;
+  padding: 10px 0 0;
+}
+.book-study summary::-webkit-details-marker {
+  display: none;
+}
+.book-study summary::before {
+  content: "+";
+  color: var(--accent);
+  margin-right: 8px;
+}
+.book-study details[open] summary::before {
+  content: "−";
+}
+.book-study .filters {
+  margin: 0;
+  gap: 8px;
+}
+.book-study article.line {
+  display: block;
+  padding: 0 0 12px;
+  margin-bottom: 12px;
+}
+.book-study h3 button {
+  font: inherit;
+  color: var(--accent);
+}
+.book-study article .row {
+  margin-top: 8px;
+  row-gap: 2px;
+}
+.book-study .plain {
+  width: 100%;
+}
+.book-study blockquote {
+  border-inline-start: 2px solid var(--accent);
+  margin: 10px 0;
+  padding-inline-start: 12px;
+  white-space: pre-line;
+  font-family: var(--serif);
+}
+.book-study .textlink {
+  min-height: 36px;
+}

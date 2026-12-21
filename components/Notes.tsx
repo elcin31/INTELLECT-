@@ -1,3 +1,4 @@
+import { passage } from "@/lib/book-study";
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import gfm from "remark-gfm";
@@ -235,17 +236,7 @@ export default function Notes() {
                 className="plain textlink"
                 onClick={() =>
                   source.kind === "book"
-                    ? go(
-                        "reader/" +
-                          source.id +
-                          "/" +
-                          (x.chapter || 0) +
-                          "/" +
-                          (x.offset || 0) +
-                          (source.format === "EPUB" && x.at != null
-                            ? "/" + x.id
-                            : ""),
-                      )
+                    ? go(passage(source, x))
                     : openItem(source)
                 }
               >

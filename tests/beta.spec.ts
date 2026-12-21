@@ -65,13 +65,11 @@ async function check(p: Page, scroll: number) {
 async function recover(page: Page, copy: Buffer, scroll: number) {
   await page.goto("/#profile");
   page.once("dialog", (d) => d.accept());
-  await page
-    .locator('input[accept=".intellect"]')
-    .setInputFiles({
-      name: "beta.intellect",
-      buffer: copy,
-      mimeType: "application/octet-stream",
-    });
+  await page.locator('input[accept=".intellect"]').setInputFiles({
+    name: "beta.intellect",
+    buffer: copy,
+    mimeType: "application/octet-stream",
+  });
   await expect(page.locator(".toast")).toHaveText("Готово");
   await check(page, scroll);
 }
@@ -110,7 +108,7 @@ for (const width of [320, 390])
 // Two real next start servers, one stable loopback origin. No request interception.
 for (const coldHTTP of [false, true])
   test(
-    "two tabs upgrade from 185a5bf with offline lazy modules " +
+    "two tabs upgrade from previous build with offline lazy modules " +
       (coldHTTP ? "cold HTTP" : "warm HTTP"),
     async ({ browser, browserName, baseURL }) => {
       test.skip(
@@ -183,7 +181,10 @@ for (const coldHTTP of [false, true])
         await a.evaluate(async () => {
           await (await navigator.serviceWorker.ready).update();
         });
-        await button(a, "Новая версия · обновить").click();
+        await Promise.all([
+          a.waitForEvent("load"),
+          button(a, "Новая версия · обновить").click(),
+        ]);
         await expect(a.locator(".resume")).toContainText("Глава 2", {
           timeout: 30000,
         });
@@ -217,6 +218,12 @@ for (const coldHTTP of [false, true])
         await b.close();
         const cold = await ctx.newPage();
         await check(cold, scroll);
+        await button(cold, "В библиотеку").click();
+        await button(cold, "О книге").click();
+        await expect(cold.locator(".book-study")).toContainText(quote);
+        await expect(cold.locator(".book-study summary")).toContainText(
+          "Карточки · 1",
+        );
         await ctx.close();
         offline = false;
         ctx = await browser.newContext(options);

@@ -1,3 +1,4 @@
+import { bookStudy } from "@/lib/book-study";
 import { useEffect, useState } from "react";
 import { PenLine, Layers } from "lucide-react";
 import {
@@ -18,7 +19,14 @@ import { useSpace, Header, Panel, Icon, Row, MoreList, Empty } from "./ui";
 import { schedule } from "@/lib/schedule";
 export default function Memory() {
   const { all, id } = useSpace(),
-    language = ui((s) => s.route.startsWith("language"));
+    route = ui((s) => s.route),
+    language = route.startsWith("language"),
+    scoped = route.startsWith("memory/book/"),
+    [, , bookId, cardId] = route.split("/"),
+    book = scoped
+      ? all.find((x) => x.kind === "book" && x.id === bookId)
+      : undefined,
+    review = scoped ? "memory/book/" + bookId : "memory";
   const [q, Q] = useState(""),
     [deck, D] = useState(""),
     [flip, F] = useState(""),
@@ -30,14 +38,20 @@ export default function Memory() {
   }, []);
   const kind = language ? "word" : "card",
     key = language ? "language" : "collection",
-    rows = all.filter((x) => x.kind === kind);
+    rows = scoped
+      ? book
+        ? bookStudy(all, book.id).cards
+        : []
+      : all.filter((x) => x.kind === kind);
   const items = rows.filter(
       (x) => (!deck || x[key] === deck) && searchable(x).includes(norm(q)),
     ),
     due = items
       .filter((x) => !x.due || x.due <= now)
       .sort((a, b) => (a.due || 0) - (b.due || 0));
-  const x = items.find((n) => n.id === id) || (language ? items[0] : due[0]),
+  const x =
+      items.find((n) => n.id === (scoped ? cardId : id)) ||
+      (language ? items[0] : due[0]),
     history = all.filter(
       (n) => n.kind === "review" && items.some((c) => c.id === n.parent),
     );
@@ -70,7 +84,7 @@ export default function Memory() {
       });
       F("");
       N(Date.now());
-      go("memory");
+      go(review);
     } finally {
       B(false);
     }
@@ -86,10 +100,22 @@ export default function Memory() {
             kind,
             language
               ? { language: t("Английский", "English") }
-              : { collection: deck },
+              : { collection: deck, parent: book?.id },
           )
         }
       />
+      {scoped && (
+        <div className="between wrap">
+          {book && (
+            <button className="textlink" onClick={() => modal("book", book)}>
+              {book.title}
+            </button>
+          )}
+          <a className="textlink" href="#memory">
+            {t("Все карточки", "All cards")}
+          </a>
+        </div>
+      )}
       {language && (
         <a className="textlink" href="#explore/language">
           {t("Словарные источники", "Dictionary sources")} →
@@ -194,7 +220,10 @@ export default function Memory() {
           ) : (
             <Empty
               action={
-                <button className="secondary" onClick={() => modal(kind)}>
+                <button
+                  className="secondary"
+                  onClick={() => modal(kind, book ? { parent: book.id } : {})}
+                >
                   {language
                     ? t("Добавить слово", "Add word")
                     : t("Добавить карточку", "Add card")}
@@ -222,7 +251,9 @@ export default function Memory() {
                 <Row
                   key={v.id}
                   x={v}
-                  onClick={() => openItem(v)}
+                  onClick={() =>
+                    scoped ? go(review + "/" + v.id) : openItem(v)
+                  }
                   sub={
                     language
                       ? v.body

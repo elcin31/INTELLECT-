@@ -1,26 +1,6 @@
-import { expect, test as base } from "@playwright/test";
+import { test } from "./mobile-profile";
+import { expect } from "@playwright/test";
 import { button, fixture, measure, quote, ready } from "./epub-fixture";
-
-// Disposable disk-backed contexts support IndexedDB file storage in WebKit.
-const test = base.extend({
-  page: async ({ playwright, browserName, baseURL }, use) => {
-    const ctx = await playwright[browserName].launchPersistentContext("", {
-      baseURL,
-      viewport: { width: 390, height: 760 },
-      isMobile: true,
-      hasTouch: true,
-      executablePath:
-        browserName === "chromium"
-          ? process.env.CHROMIUM_PATH || "/usr/bin/chromium"
-          : undefined,
-    });
-    try {
-      await use(ctx.pages()[0]);
-    } finally {
-      await ctx.close();
-    }
-  },
-});
 
 test("EPUB note shows the selected range after reflow", async ({ page: p }) => {
   await p.goto("/#library");

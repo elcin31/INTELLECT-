@@ -57,7 +57,7 @@ test("Время чтения и занятий сохраняется по ме
     .first()
     .click();
   await page.getByRole("button", { name: "Перейти к уроку" }).first().click();
-  await expect(page.locator(".prose")).toContainText("капитализации");
+  await expect(page.locator(".prose")).toContainText("определение добродетели");
   await page.clock.setFixedTime(start + 35000);
   await visibility(true);
   await page.clock.setFixedTime(start + 48000);

@@ -1,3 +1,4 @@
+import { sourceId } from "./book-study";
 import { db, download, t, csv, day, type Entry, kinds } from "./db";
 import { markdown, network } from "./knowledge";
 const invalid = () =>
@@ -12,7 +13,7 @@ const validId = (id: unknown) =>
 const fields: Record<string, string> = {};
 for (const [type, keys] of Object.entries({
   string:
-    "id kind title body tags parent target sub date url author year language genre isbn publisher cover format hash collection status started ended cfi color srs module task answer question hypothesis plan argument counter draft conclusion pronunciation example context theme lang interest settings",
+    "id kind title body tags parent originBook target sub date url author year language genre isbn publisher cover format hash collection status started ended cfi color srs module task answer question hypothesis plan argument counter draft conclusion pronunciation example context theme lang interest settings",
   number:
     "created updated rev pages rating chapter offset progress at seconds due score goal",
   boolean: "dirty deleted favorite archived done spoilers",
@@ -46,6 +47,11 @@ export function validate(x: Entry) {
       !x.deleted &&
       (!["TXT", "PDF", "EPUB", "MD"].includes(x.format || "") ||
         !/^[a-f0-9]{64}$/.test(x.hash || "")))
+  )
+    throw invalid();
+  if (
+    x.originBook !== undefined &&
+    (x.kind !== "note" || !validId(x.originBook))
   )
     throw invalid();
   if (x.settings) {
@@ -245,7 +251,7 @@ export function exportRows(rows: Entry[], kind: string) {
     csv([
       fields,
       ...list.map((x) => {
-        const b = rows.find((y) => y.id === x.parent);
+        const b = rows.find((y) => y.id === sourceId(x));
         return fields.map((k) => x[k] ?? b?.[k]);
       }),
     ]),

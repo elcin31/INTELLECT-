@@ -1,3 +1,4 @@
+import { sourceId } from "./book-study";
 import { type Entry, norm } from "./model";
 import { t } from "./db";
 export const names = () => ({
@@ -85,6 +86,8 @@ export function network(rows: Entry[]) {
       });
   };
   for (const n of nodes) {
+    if (n.originBook && n.originBook !== n.parent)
+      add(n, n.originBook, t("Цитирует", "Quotes"));
     add(n, n.parent, t("Относится к", "Part of"));
     for (const id of n.links || []) add(n, id, t("Связан с", "Linked to"));
     for (const m of (n.body || "").matchAll(/\[\[([^\]]+)\]\]/g)) {
@@ -118,9 +121,13 @@ export function network(rows: Entry[]) {
   };
 }
 export function markdown(x: Entry, rows: Entry[]) {
-  const book = rows.find((v) => v.id === x.parent);
+  const book = rows.find((v) => v.id === sourceId(x));
   return [
     "# " + x.title,
+    x.kind === "note" &&
+      x.example &&
+      x.example !== x.body &&
+      x.example.replace(/^/gm, "> "),
     x.body,
     x.tags
       ?.split(",")

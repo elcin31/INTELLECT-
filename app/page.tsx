@@ -1,4 +1,5 @@
 "use client";
+import { pressFeedback } from "@/components/press";
 import Image from "next/image";
 import {
   useEffect,
@@ -10,6 +11,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import dynamic from "next/dynamic";
 import {
+  Check,
   House,
   LibraryBig,
   NotebookPen,
@@ -100,6 +102,7 @@ const client = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 86400000 } },
 });
 export default function App() {
+  useEffect(pressFeedback, []);
   const { route, user, online, modal: mode, message } = ui();
   useLayoutEffect(positionToast, [message]);
   const [collapsed, collapse] = useState(false);
@@ -370,7 +373,11 @@ export default function App() {
                   onClick={() => {
                     navigator.serviceWorker.addEventListener(
                       "controllerchange",
-                      () => location.reload(),
+                      () => {
+                        // A draft may have opened while the worker was activating.
+                        if (!ui.getState().modal) location.reload();
+                        else setUpdate(null);
+                      },
                       { once: true },
                     );
                     update.postMessage("update");
@@ -403,7 +410,20 @@ export default function App() {
                 <Page />
               </main>
             </div>
-            <nav className="bottom">{nav.slice(0, 5).map(link)}</nav>
+            <nav className="bottom">
+              <span
+                className="tab-track"
+                aria-hidden="true"
+                style={{
+                  transform:
+                    "translateX(" +
+                    nav.findIndex(([key]) => key === active) * 100 +
+                    "%)",
+                  opacity: active === "profile" ? 0 : 1,
+                }}
+              />
+              {nav.slice(0, 5).map(link)}
+            </nav>
           </div>
         )}
         {mode === "settings" ? (
@@ -413,7 +433,12 @@ export default function App() {
         ) : Modal ? (
           <Modal key={mode} />
         ) : null}
-        <div role="status" className={message ? "toast" : ""}>
+        <div
+          role="status"
+          aria-atomic="true"
+          className={message ? "toast" : ""}
+        >
+          {message === t("Сохранено", "Saved") && <Check aria-hidden="true" />}
           {message}
         </div>
       </Data.Provider>

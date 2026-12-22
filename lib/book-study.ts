@@ -1,10 +1,15 @@
 import type { Entry } from "./model";
 
+// Older notes keep the original book in parent until the first reassignment.
+export function sourceId(x: Entry) {
+  return x.kind === "note" ? (x.originBook ?? x.parent) : x.parent;
+}
+
 export function bookStudy(all: Entry[], bookId: string) {
   const materials = all.filter(
     (x) =>
       !x.deleted &&
-      x.parent === bookId &&
+      sourceId(x) === bookId &&
       (x.kind === "note" || x.kind === "highlight"),
   );
   const sources = new Set([bookId, ...materials.map((x) => x.id)]);
@@ -15,6 +20,7 @@ export function bookStudy(all: Entry[], bookId: string) {
 }
 
 export function passage(book: Entry, x: Entry) {
+  if (sourceId(x) !== book.id) return "reader/" + book.id;
   if (x.chapter == null && x.offset == null) return "reader/" + book.id;
   return (
     ["reader", book.id, x.chapter ?? 0, x.offset ?? 0].join("/") +

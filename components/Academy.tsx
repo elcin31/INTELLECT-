@@ -1,3 +1,4 @@
+import { ReviewToday } from "./ReviewToday";
 import { useActivity } from "./useActivity";
 import { useState } from "react";
 import { Plus, PenLine, Layers, Check } from "lucide-react";
@@ -19,8 +20,8 @@ import { courses } from "@/lib/courses";
 import { Header, Row, useSpace, Icon, Field, Empty } from "./ui";
 import { Body } from "./Notes";
 async function enroll(course: ReturnType<typeof courses>[number]) {
-  const { lessons, ...info } = course;
-  const p = fresh({ ...info, kind: "program" });
+  const { lessons, title, body, genre } = course;
+  const p = fresh({ title, body, genre, kind: "program" });
   await db.items.bulkPut([
     p,
     ...lessons.map(([title, body, task, question, answer, url], i) =>
@@ -147,10 +148,13 @@ export default function Academy() {
     .sort((a, b) => a.date!.localeCompare(b.date!));
   const progress = (r: Entry[]) =>
     percent(r.filter((x) => x.done).length, r.length);
+  const starters = p
+    ? []
+    : courses().filter((c) => !my.some((x) => c.titles.includes(x.title)));
   return p ? (
     <>
       <Header title={p.title} back="academy">
-        {/финанс|эконом|financ|econom/i.test(p.genre || "") && (
+        {/эконом|econom/i.test(p.genre || "") && (
           <a href="#explore/economy" className="textlink">
             {t("Экономические показатели", "Economic indicators")}
           </a>
@@ -229,6 +233,7 @@ export default function Academy() {
         add={() => modal("program", { date: "" })}
       />
 
+      <ReviewToday />
       {my.length > 0 && (
         <section>
           <h2>{t("Мои программы", "My programs")}</h2>
@@ -247,31 +252,24 @@ export default function Academy() {
           ))}
         </section>
       )}
-      <section className="dashsection">
-        <h2>{t("Стартовые программы", "Starter programs")}</h2>
-        {courses().map((c, i) => (
-          <div className="course" key={i}>
-            <span>0{i + 1}</span>
-            <div>
-              <small>{c.genre}</small>
-              <h3>{c.title}</h3>
-              <p className="muted">{c.body}</p>
+      {!!starters.length && (
+        <section className="dashsection">
+          <h2>{t("Стартовые программы", "Starter programs")}</h2>
+          {starters.map((c, i) => (
+            <div className="course" key={i}>
+              <span>0{i + 1}</span>
+              <div>
+                <small>{c.genre}</small>
+                <h3>{c.title}</h3>
+                <p className="muted">{c.body}</p>
+              </div>
+              <button className="secondary" onClick={() => enroll(c)}>
+                {t("Начать", "Start")}
+              </button>
             </div>
-            <button
-              className="secondary"
-              onClick={() => {
-                const exist = my.find((x) => x.title === c.title);
-                if (exist) openItem(exist);
-                else enroll(c);
-              }}
-            >
-              {my.find((x) => x.title === c.title)
-                ? t("Открыть", "Open")
-                : t("Начать", "Start")}
-            </button>
-          </div>
-        ))}
-      </section>
+          ))}
+        </section>
+      )}
       {!!calendar.length && (
         <section className="dashsection">
           <h2>{t("Учебный календарь", "Study calendar")}</h2>

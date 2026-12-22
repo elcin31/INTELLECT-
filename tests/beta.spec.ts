@@ -163,6 +163,17 @@ for (const coldHTTP of [false, true])
         const a = await ctx.newPage();
         const { copy, scroll } = await prepare(a);
         await a.waitForFunction(() => navigator.serviceWorker.controller);
+        let savedProgram = "";
+        if (process.env.CHECK_STUDY13 === "1") {
+          await a.goto("/#academy");
+          await a
+            .locator(".course")
+            .filter({ hasText: "Цена денег во времени" })
+            .getByRole("button", { name: "Начать" })
+            .click();
+          await expect(button(a, "Перейти к уроку")).toBeVisible();
+          savedProgram = a.url();
+        }
         const old = await a.evaluate(() => caches.keys());
         expect(old).toHaveLength(1);
         const b = await ctx.newPage();
@@ -224,6 +235,37 @@ for (const coldHTTP of [false, true])
         await expect(cold.locator(".book-study summary")).toContainText(
           "Карточки · 1",
         );
+        if (savedProgram) {
+          await cold.keyboard.press("Escape");
+          await cold.goto("/#academy");
+          await expect(
+            cold
+              .locator(".course")
+              .filter({ hasText: "Цена денег во времени" }),
+          ).toHaveCount(0);
+          await expect(cold.locator(".book-review")).toContainText("EPUB 3");
+          await cold.goto(savedProgram);
+          await expect(cold.locator("main h1")).toHaveText(
+            "Цена денег во времени",
+          );
+          await expect(button(cold, "Перейти к уроку")).toBeVisible();
+          await expect(cold.locator('a[href="#explore/economy"]')).toHaveCount(
+            0,
+          );
+          await cold.goto("/#notes");
+          await button(cold, "Редактировать").click();
+          await cold
+            .locator("dialog select:not([multiple])")
+            .filter({
+              has: cold.locator("option", { hasText: "Цена денег во времени" }),
+            })
+            .selectOption({ label: "Цена денег во времени" });
+          await button(cold, "Сохранить").click();
+          await expect(cold.locator("dialog")).toHaveCount(0);
+          await cold.getByText(/^К месту в книге/).click();
+          await expect(ready(cold)).toContainText(quote);
+          expect((await measure(cold)).visible).toBe(true);
+        }
         await ctx.close();
         offline = false;
         ctx = await browser.newContext(options);

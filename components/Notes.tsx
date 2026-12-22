@@ -1,4 +1,4 @@
-import { passage } from "@/lib/book-study";
+import { passage, sourceId } from "@/lib/book-study";
 import { useEffect, useRef, useState } from "react";
 import Markdown from "react-markdown";
 import gfm from "remark-gfm";
@@ -131,7 +131,7 @@ export default function Notes() {
           .map((e) => graph.map.get(e.parent === x.id ? e.target! : e.parent!)!)
           .filter(Boolean)
       : [],
-    source = all.find((a) => a.id === x?.parent);
+    source = all.find((a) => x && a.id === sourceId(x));
   return (
     <>
       <Header
@@ -229,6 +229,9 @@ export default function Notes() {
               <Actions x={x} />
             </div>
             <h2>{x.title}</h2>
+            {x.kind === "note" && x.example && x.body !== x.example && (
+              <blockquote className="source-quote">{x.example}</blockquote>
+            )}
             <Body x={x} />
             <p className="muted">{x.tags}</p>
             {source && (

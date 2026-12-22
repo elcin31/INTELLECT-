@@ -1,4 +1,4 @@
-import { excerpt } from "@/lib/book-study";
+import { excerpt, sourceId } from "@/lib/book-study";
 import { useActivity } from "./useActivity";
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import {
@@ -328,7 +328,7 @@ export default function Reader() {
       (x) =>
         x.id === noteId &&
         (x.kind === "note" || x.kind === "highlight") &&
-        x.parent === id,
+        sourceId(x) === id,
     );
     if (!note || note.chapter !== loc.chapter || note.at == null) return;
 

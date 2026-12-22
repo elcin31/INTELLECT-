@@ -91,7 +91,7 @@ test("Программы и завершение урока", async ({ page: p }
   await route(p, "academy");
   await btn(p, "Начать").click();
   await btn(p, "Перейти к уроку").click();
-  await expect(p.locator(".prose")).toContainText("капитализации");
+  await expect(p.locator(".prose")).toContainText("определение добродетели");
   await p.screenshot({ path: "test-results/course.png" });
 });
 test("Словарь, карточка и очередь FSRS", async ({ page: p }) => {

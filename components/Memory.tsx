@@ -1,3 +1,4 @@
+import { dueNow } from "@/lib/review";
 import { bookStudy } from "@/lib/book-study";
 import { useEffect, useState } from "react";
 import { PenLine, Layers } from "lucide-react";
@@ -47,7 +48,7 @@ export default function Memory() {
       (x) => (!deck || x[key] === deck) && searchable(x).includes(norm(q)),
     ),
     due = items
-      .filter((x) => !x.due || x.due <= now)
+      .filter((x) => dueNow(x, now))
       .sort((a, b) => (a.due || 0) - (b.due || 0));
   const x =
       items.find((n) => n.id === (scoped ? cardId : id)) ||
@@ -218,24 +219,20 @@ export default function Memory() {
               )}
             </div>
           ) : (
-            <Empty
-              action={
-                <button
-                  className="secondary"
-                  onClick={() => modal(kind, book ? { parent: book.id } : {})}
-                >
-                  {language
-                    ? t("Добавить слово", "Add word")
-                    : t("Добавить карточку", "Add card")}
-                </button>
-              }
-            >
+            <Empty>
               {language
                 ? t(
                     "Запишите перевод и пример из книги.",
                     "Record a translation and an example.",
                   )
-                : t("Сейчас повторений нет.", "No reviews due.")}
+                : !rows.length
+                  ? t(
+                      "Создайте карточку из заметки или фрагмента книги.",
+                      "Create a card from a note or book passage.",
+                    )
+                  : !items.length
+                    ? t("Нет карточек по этим фильтрам.", "No matching cards.")
+                    : t("Сейчас повторений нет.", "No reviews due.")}
             </Empty>
           )}
         </Panel>

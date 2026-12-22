@@ -33,6 +33,7 @@ export type Entry = {
   body?: string;
   tags?: string;
   parent?: string;
+  originBook?: string;
   target?: string;
   sub?: string;
   date?: string;

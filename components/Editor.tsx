@@ -66,6 +66,11 @@ export default function Editor() {
   const note = kind === "note",
     auto = note || kind === "journal",
     title = names()[kind];
+  const original = note
+    ? all.find(
+        (n) => n.kind === "book" && n.id === (seed.originBook ?? seed.parent),
+      )
+    : undefined;
   const history =
     seed.id && seed.body
       ? [seed.body, ...(seed.history || [])].slice(0, 20)
@@ -75,15 +80,16 @@ export default function Editor() {
       ...x,
       title: x.title.trim() || x.body?.trim().slice(0, 64) || title,
       ...(auto ? { history } : {}),
-      // A selection belongs to its original book, even if the note is reassigned.
-      ...(note && seed.at != null && x.parent !== seed.parent
+      // Pin the original on reassignment only. Old entries need no migration.
+      ...(original && x.parent !== original.id
         ? {
-            chapter: undefined,
-            offset: undefined,
-            at: undefined,
-            cfi: undefined,
-            context: undefined,
-            example: undefined,
+            originBook: original.id,
+            ...(seed.at != null &&
+            !seed.example &&
+            seed.body &&
+            !seed.history?.length
+              ? { example: seed.body }
+              : {}),
           }
         : {}),
       ...(kind === "edge" && x.title === ""
@@ -200,7 +206,7 @@ export default function Editor() {
               ui.getState().route.split("/")[0] === (note ? "notes" : "journal")
             )
               go((note ? "notes/" : "journal/") + entry.id);
-            toast(t("Сохранено", "Saved"));
+            toast(t("Сохранено", "Saved"), note ? 2200 : 4600);
           } finally {
             wait(false);
           }
@@ -296,9 +302,13 @@ export default function Editor() {
               onChange={(e) => change({ genre: e.target.value })}
             />
             <datalist id="domains">
-              {disciplines().map((v) => (
-                <option key={v}>{v}</option>
-              ))}
+              {disciplines()
+                .filter(
+                  (v) => kind !== "program" || v !== t("Финансы", "Finance"),
+                )
+                .map((v) => (
+                  <option key={v}>{v}</option>
+                ))}
             </datalist>
           </label>
         )}
@@ -461,6 +471,15 @@ export default function Editor() {
           field("tags", t("Теги через запятую", "Tags separated by commas"))}
         {(auto || kind === "concept") &&
           select("parent", t("Источник", "Source"), connect)}
+        {original && x.parent !== original.id && (
+          <small role="status">
+            {t(
+              "Исходный фрагмент и карточки останутся в книге",
+              "The passage and cards will stay with",
+            )}{" "}
+            «{original.title}».
+          </small>
+        )}
         {["research", "lesson", "journal", "note", "concept"].includes(kind) &&
           connect.length > 0 && (
             <label>
@@ -495,7 +514,7 @@ export default function Editor() {
             {message}
           </span>
           {saved && !message && (
-            <small>{t("Автосохранение", "Autosaved")}</small>
+            <small role="status">{t("Автосохранение", "Autosaved")}</small>
           )}
           {seed.id && (
             <Delete

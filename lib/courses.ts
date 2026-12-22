@@ -1,69 +1,13 @@
 import { t } from "./db";
 import { classics } from "./books";
+function names(ru: string, en: string) {
+  return { title: t(ru, en), titles: [ru, en] };
+}
 export function courses() {
-  const open = "https://openstax.org/books/principles-finance/pages/",
-    sep = "https://plato.stanford.edu/entries/";
+  const sep = "https://plato.stanford.edu/entries/";
   return [
     {
-      title: t("Цена денег во времени", "Money over time"),
-      genre: t("Финансы", "Finance"),
-      body: t(
-        "Сравните платежи по датам, проверьте прибыль по отчётности и оцените риск.",
-        "Compare payments, read financial statements and understand risk.",
-      ),
-      lessons: [
-        [
-          t("Сложный процент", "Compound interest"),
-          t(
-            "При ежегодной капитализации доход следующего периода начисляют и на прошлый доход. Для суммы P, ставки r и n лет будущая стоимость равна P × (1 + r)ⁿ. Сравнивая два платежа, приведите их к одной дате и используйте одну валюту.",
-            "Annual compounding pays interest on previous interest. Future value is P × (1 + r)ⁿ. Compare cash flows in one currency on the same date.",
-          ),
-          t(
-            "Составьте таблицу роста 100 единиц под 10% за три года. Сравните с простым процентом.",
-            "Tabulate 100 at 10% over three years. Compare simple interest.",
-          ),
-          t(
-            "Сколько будет через два года с капитализацией?",
-            "What is the compounded value after two years?",
-          ),
-          "121",
-          open + "7-1-now-versus-later-concepts",
-        ],
-        [
-          t("Прибыль и денежный поток", "Profit and cash flow"),
-          t(
-            "При учёте по начислению продажа с отсрочкой может дать выручку раньше оплаты. Проверьте дебиторскую задолженность и сопоставьте прибыль с денежным потоком от операций.",
-            "Under accrual accounting a credit sale can lead to revenue before cash arrives. Compare receivables, income and cash from operations.",
-          ),
-          t(
-            "Разберите продажу в кредит на 120 при себестоимости 70. Что меняется в балансе?",
-            "Trace a credit sale for 120 with cost of goods sold of 70 through the balance sheet.",
-          ),
-          t("Какова валовая прибыль?", "What is gross profit?"),
-          "50",
-          open + "5-1-the-income-statement",
-        ],
-        [
-          t("Потери и восстановление", "Loss and recovery"),
-          t(
-            "Проценты применяются к разной базе. После снижения цены со 100 до 80 прирост на 20% даёт только 96. Для оценки риска сравнивайте сценарии потерь и горизонт вложения.",
-            "Percentages have different bases. A fall from 100 to 80 followed by a 20% gain gives only 96. Consider both downside and horizon.",
-          ),
-          t(
-            "Рассчитайте восстановление после падений на 10%, 20% и 50%.",
-            "Calculate recovery after 10%, 20% and 50% losses.",
-          ),
-          t(
-            "На сколько процентов нужно вырасти с 80 до 100? Введите число.",
-            "What percentage increase takes 80 to 100? Enter a number.",
-          ),
-          "25",
-          open + "15-1-risk-and-return-to-an-individual-asset",
-        ],
-      ],
-    },
-    {
-      title: t("Как разбирать аргумент", "Reading an argument"),
+      ...names("Как разбирать аргумент", "Reading an argument"),
       genre: t("Философия", "Philosophy"),
       body: t(
         "От античной этики к проблеме знания и личному выбору.",
@@ -124,7 +68,7 @@ export function courses() {
       ],
     },
     {
-      title: t(
+      ...names(
         "Голос и перспектива в русской прозе",
         "Voice and perspective in Russian fiction",
       ),

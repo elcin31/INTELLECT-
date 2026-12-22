@@ -46,10 +46,10 @@ export const go = (route: string) => {
 export const modal = (modal = "", seed: Partial<Entry> = {}) =>
   ui.setState(modal ? { modal, seed, message: "" } : { modal, seed });
 let timer: ReturnType<typeof setTimeout>;
-export function toast(message: string) {
+export function toast(message: string, duration = 4600) {
   ui.setState({ message });
   clearTimeout(timer);
-  timer = setTimeout(() => ui.setState({ message: "" }), 4600);
+  timer = setTimeout(() => ui.setState({ message: "" }), duration);
 }
 export function fresh(e: Draft): Entry {
   const now = Date.now();
